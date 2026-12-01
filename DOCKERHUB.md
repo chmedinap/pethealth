@@ -78,7 +78,7 @@ docker compose up -d
 | `TRUST_PROXY` | `false` | `true` behind a reverse proxy (e.g. HTTPS on your local network) |
 | `LOGIN_RATE_LIMIT` | `10` | Failed logins per IP every 15 min (`0` disables) |
 | `BACKUP_INTERVAL_HOURS` | `24` | Hours between automatic DB backups (`0` disables) |
-| `BACKUP_KEEP` | `7` | Backups to keep |
+| `BACKUP_KEEP` | `7` | Backups to keep (`0` disables automatic backups; it doesn't mean unlimited) |
 | `SMTP_HOST` | — | SMTP server; without it email reminders are off |
 | `SMTP_PORT` / `SMTP_SECURE` | `587` / `false` | `SMTP_SECURE=true` for port 465 |
 | `SMTP_USER` / `SMTP_PASS` | — | SMTP credentials (Gmail: app password) |
