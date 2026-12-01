@@ -12,6 +12,8 @@ describe('dosesPerDay', () => {
     ['Once a day', 1], ['Twice daily', 2], ['Every 12 hours', 2],
     ['Semanal', null], ['Mensual', null], ['Dosis única', null], ['Dosis única mensual', null],
     ['Según indicación', null], ['', null], [null, null],
+    // Every N days is not daily: a "2 per day" target would invite a double dose
+    ['Cada 2 días', null], ['Una vez cada 3 días', null], ['1 tableta cada 3 días', null], ['Every 2 days', null],
   ])('%s → %s', (input, expected) => expect(dosesPerDay(input)).toBe(expected))
 })
 

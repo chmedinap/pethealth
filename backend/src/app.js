@@ -39,7 +39,9 @@ if (process.env.NODE_ENV !== 'test') {
       const ms = Date.now() - start
       const level = res.statusCode >= 500 ? 'ERROR' : res.statusCode >= 400 ? 'WARN' : 'INFO'
       const ip = req.ip || req.socket.remoteAddress
-      console.log(`[${level}] ${req.method} ${req.originalUrl} → ${res.statusCode} (${ms}ms) [${ip}]`)
+      // The calendar URL is itself the secret: keep it out of the logs
+      const url = req.originalUrl.replace(/^\/api\/calendar\/[^?]*/, '/api/calendar/***')
+      console.log(`[${level}] ${req.method} ${url} → ${res.statusCode} (${ms}ms) [${ip}]`)
     })
     next()
   })
@@ -74,37 +76,40 @@ app.get('/uploads/*', fileAuthMiddleware, (req, res) => {
 })
 
 // ── Rutas de API ──────────────────────────────────────────────────────────────
+// Public: login/registration, and the .ics feed (calendar apps send no auth header; the token is in the URL)
 app.use('/api/auth', authRouter)
-app.use('/api/users', authMiddleware, usersRouter)
+app.use('/api/calendar', calendarRouter)
+
+// Everything else under /api needs a session. One check here, so a new router can't forget it.
+app.use('/api', authMiddleware)
+
+app.use('/api/users', usersRouter)
 
 // /api/pets — mascotas + sub-recursos anidados por mascota
-app.use('/api/pets', authMiddleware, transferRouter)     // /api/pets/import, /api/pets/:id/export
-app.use('/api/pets', authMiddleware, petsRouter)
-app.use('/api/pets', authMiddleware, checkupPetRouter)   // /api/pets/:petId/checkups
-app.use('/api/pets', authMiddleware, examPetRouter)      // /api/pets/:petId/exams
-app.use('/api/pets', authMiddleware, vaccinePetRouter)   // /api/pets/:petId/vaccines
-app.use('/api/pets', authMiddleware, weightPetRouter)    // /api/pets/:petId/weights
-app.use('/api/pets', authMiddleware, parasitePetRouter)  // /api/pets/:petId/parasites
-app.use('/api/pets', authMiddleware, conditionPetRouter) // /api/pets/:petId/conditions
+app.use('/api/pets', transferRouter)     // /api/pets/import, /api/pets/:id/export
+app.use('/api/pets', petsRouter)
+app.use('/api/pets', checkupPetRouter)   // /api/pets/:petId/checkups
+app.use('/api/pets', examPetRouter)      // /api/pets/:petId/exams
+app.use('/api/pets', vaccinePetRouter)   // /api/pets/:petId/vaccines
+app.use('/api/pets', weightPetRouter)    // /api/pets/:petId/weights
+app.use('/api/pets', parasitePetRouter)  // /api/pets/:petId/parasites
+app.use('/api/pets', conditionPetRouter) // /api/pets/:petId/conditions
 
 // Operaciones sobre registros individuales
-app.use('/api/checkups', authMiddleware, checkupRouter)
-app.use('/api/medications', authMiddleware, medicationRouter)
-app.use('/api/exams', authMiddleware, examRouter)
-app.use('/api/exam-values', authMiddleware, examValueRouter)
-app.use('/api/vaccines', authMiddleware, vaccineRouter)
-app.use('/api/weights', authMiddleware, weightRouter)
-app.use('/api/doses', authMiddleware, doseRouter)
-app.use('/api/parasites', authMiddleware, parasiteRouter)
-app.use('/api/conditions', authMiddleware, conditionRouter)
-app.use('/api/vets', authMiddleware, vetsRouter)
-app.use('/api/attachments', authMiddleware, attachmentsRouter)
+app.use('/api/checkups', checkupRouter)
+app.use('/api/medications', medicationRouter)
+app.use('/api/exams', examRouter)
+app.use('/api/exam-values', examValueRouter)
+app.use('/api/vaccines', vaccineRouter)
+app.use('/api/weights', weightRouter)
+app.use('/api/doses', doseRouter)
+app.use('/api/parasites', parasiteRouter)
+app.use('/api/conditions', conditionRouter)
+app.use('/api/vets', vetsRouter)
+app.use('/api/attachments', attachmentsRouter)
 
 // Recordatorios de todas las mascotas del usuario
-app.use('/api/reminders', authMiddleware, remindersRouter)
-
-// Feed .ics: sin header de autenticación (lo piden las apps de calendario), usa un token en la URL
-app.use('/api/calendar', calendarRouter)
+app.use('/api/reminders', remindersRouter)
 
 // Rutas de API inexistentes → JSON, no el index.html de la SPA
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada' }))
