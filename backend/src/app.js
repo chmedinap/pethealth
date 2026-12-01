@@ -24,6 +24,19 @@ const { canReadFile } = require('./access')
 const { UploadError, resolveUploadPath } = require('./files')
 
 const app = express()
+app.disable('x-powered-by')
+
+// Security headers on every response, including the healthcheck and uploaded files.
+// CSP: only our own scripts, styles and fonts; images may also be data:/blob: (photo previews).
+app.use((req, res, next) => {
+  res.set({
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin',
+  })
+  next()
+})
 
 // Healthcheck de Docker: va antes del logger para no llenar los logs cada 30 s
 app.get('/api/health', (req, res) => {
@@ -53,12 +66,6 @@ if (process.env.NODE_ENV !== 'test') {
 if (process.env.TRUST_PROXY === 'true') {
   app.set('trust proxy', 1)
 }
-
-app.use((req, res, next) => {
-  res.set('X-Content-Type-Options', 'nosniff')
-  res.set('Referrer-Policy', 'same-origin')
-  next()
-})
 
 // El frontend se sirve desde el mismo origen; CORS solo hace falta en desarrollo
 if (process.env.NODE_ENV === 'development') app.use(cors())
@@ -127,7 +134,8 @@ app.get('*', (req, res, next) => {
 // ── Error handler global ──────────────────────────────────────────────────────
 app.use((err, req, res, next) => {
   // Si multer ya escribió el archivo antes del error, se elimina
-  if (req.file?.path) fs.unlink(req.file.path, () => {})
+  // Sync: the file must be gone before the response (a rejected upload never lingers on disk)
+  if (req.file?.path) fs.rmSync(req.file.path, { force: true })
 
   if (err instanceof UploadError) return res.status(err.status).json({ error: err.message })
   if (err instanceof multer.MulterError) {

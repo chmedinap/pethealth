@@ -10,6 +10,10 @@ const router = express.Router()
 
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,32}$/
 const MIN_PASSWORD = 8
+// bcryptjs is pure JS: always use the async calls, the sync ones freeze the whole server for each login
+const BCRYPT_COST = 12
+// Compared against when the user doesn't exist, so that answer takes as long as a wrong password
+const DUMMY_HASH = '$2a$12$WUs.F9hL4EGtCyUN5pNWi.UJf/NZCe.p6NgPmEzYzYkdFkcFrpb/2'
 
 // Frena ataques de fuerza bruta: solo cuentan los intentos fallidos, por IP.
 // Detrás de un proxy hace falta TRUST_PROXY=true para que la IP sea la real.
@@ -28,21 +32,26 @@ router.get('/config', (req, res) => {
   res.json({ allowRegistration: ALLOW_REGISTRATION })
 })
 
-router.post('/login', authLimiter, (req, res) => {
-  const { username, password } = req.body
-  if (!username || !password) {
-    return res.status(400).json({ error: 'username y password son requeridos' })
-  }
+router.post('/login', authLimiter, async (req, res, next) => {
+  try {
+    const { username, password } = req.body
+    if (!username || !password) {
+      return res.status(400).json({ error: 'username y password son requeridos' })
+    }
 
-  const user = db.prepare('SELECT * FROM users WHERE username = ?').get(String(username).trim())
-  if (!user || !bcrypt.compareSync(String(password), user.password_hash)) {
-    return res.status(401).json({ error: 'Credenciales incorrectas' })
-  }
+    const user = db.prepare('SELECT * FROM users WHERE username = ?').get(String(username).trim())
+    const ok = await bcrypt.compare(String(password), user?.password_hash ?? DUMMY_HASH)
+    if (!user || !ok) {
+      return res.status(401).json({ error: 'Credenciales incorrectas' })
+    }
 
-  res.json(issueSession(req, res, user))
+    res.json(issueSession(req, res, user))
+  } catch (err) {
+    next(err) // Express 4 doesn't catch errors from async handlers
+  }
 })
 
-router.post('/register', authLimiter, (req, res) => {
+router.post('/register', authLimiter, async (req, res, next) => {
   if (!ALLOW_REGISTRATION) {
     return res.status(403).json({ error: 'El registro está deshabilitado' })
   }
@@ -56,8 +65,8 @@ router.post('/register', authLimiter, (req, res) => {
     return res.status(400).json({ error: `El password debe tener al menos ${MIN_PASSWORD} caracteres` })
   }
 
-  const passwordHash = bcrypt.hashSync(password, 10)
   try {
+    const passwordHash = await bcrypt.hash(password, BCRYPT_COST)
     const result = db.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)').run(username, passwordHash)
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid)
     res.status(201).json(issueSession(req, res, user))
@@ -65,7 +74,7 @@ router.post('/register', authLimiter, (req, res) => {
     if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
       return res.status(409).json({ error: 'El usuario ya existe' })
     }
-    throw err
+    next(err)
   }
 })
 
@@ -81,3 +90,4 @@ router.post('/logout', (req, res) => {
 
 module.exports = router
 module.exports.MIN_PASSWORD = MIN_PASSWORD
+module.exports.BCRYPT_COST = BCRYPT_COST

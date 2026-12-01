@@ -1,15 +1,10 @@
 import axios from 'axios'
 
+// The session travels in an httpOnly cookie that page scripts can't read.
+// X-PetHealth proves a request comes from our own pages (the server's CSRF check).
 const api = axios.create({
   baseURL: '/api',
-})
-
-api.interceptors.request.use(config => {
-  const token = localStorage.getItem('token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
+  headers: { 'X-PetHealth': '1' },
 })
 
 api.interceptors.response.use(
@@ -19,7 +14,6 @@ api.interceptors.response.use(
     // se deja pasar para que la pantalla muestre el error en lugar de recargar.
     const isAuthRequest = error.config?.url?.startsWith('/auth/')
     if (error.response?.status === 401 && !isAuthRequest) {
-      localStorage.removeItem('token')
       localStorage.removeItem('user')
       window.location.href = '/login'
     }
@@ -35,13 +29,16 @@ api.interceptors.response.use(
 export const getAuthConfig = () => api.get('/auth/config')
 export const loginUser = (data) => api.post('/auth/login', data)
 export const registerUser = (data) => api.post('/auth/register', data)
-export const refreshSession = () => api.post('/auth/refresh')
+// legacyToken: one-time upgrade from versions that kept the token in localStorage
+export const refreshSession = (legacyToken) =>
+  api.post('/auth/refresh', null, legacyToken ? { headers: { Authorization: `Bearer ${legacyToken}` } } : undefined)
 export const logoutUser = () => api.post('/auth/logout')
 
 // Users
 export const getMe = () => api.get('/users/me')
 export const changePassword = (data) => api.put('/users/me/password', data)
 export const revokeOtherSessions = () => api.post('/users/me/sessions/revoke')
+export const deleteAccount = (password) => api.delete('/users/me', { data: { password } })
 export const updateMe = (data) => api.put('/users/me', data)
 export const createCalendarToken = () => api.post('/users/me/calendar-token')
 export const deleteCalendarToken = () => api.delete('/users/me/calendar-token')

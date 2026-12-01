@@ -4,20 +4,24 @@ import { logoutUser, refreshSession } from '../api'
 
 const AuthContext = createContext(null)
 
+// The session itself is an httpOnly cookie set by the server. localStorage only keeps
+// the public profile (name, currency…) so the UI can render before /refresh answers.
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const stored = localStorage.getItem('user')
     return stored ? JSON.parse(stored) : null
   })
-  const [token, setToken] = useState(() => localStorage.getItem('token') || null)
-  const [sessionReady, setSessionReady] = useState(() => !localStorage.getItem('token'))
+  const [sessionReady, setSessionReady] = useState(() => !localStorage.getItem('user'))
   const navigate = useNavigate()
 
-  function login({ token, user }) {
-    setToken(token)
+  function login({ user }) {
     setUser(user)
-    localStorage.setItem('token', token)
     localStorage.setItem('user', JSON.stringify(user))
+  }
+
+  function clearUser() {
+    setUser(null)
+    localStorage.removeItem('user')
   }
 
   // Cambios de preferencias (moneda) sin emitir un token nuevo
@@ -29,27 +33,26 @@ export function AuthProvider({ children }) {
     })
   }
 
-  // Al abrir la app con una sesión guardada se renueva el token y la cookie
-  // httpOnly que usan las fotos y archivos (sesiones previas no la tenían).
+  // On load: confirm the cookie session is still valid and renew it.
+  // Versions <= 1.2.x stored the token in localStorage: use it once to get the cookie, then drop it.
   useEffect(() => {
-    if (!token) return
-    refreshSession()
+    const legacyToken = localStorage.getItem('token')
+    localStorage.removeItem('token')
+    if (!user) return
+    refreshSession(legacyToken)
       .then(res => login(res.data))
-      .catch(() => {})
+      .catch(err => { if (err.response?.status === 401) clearUser() })
       .finally(() => setSessionReady(true))
   }, [])
 
   function logout() {
     logoutUser().catch(() => {})
-    setToken(null)
-    setUser(null)
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
+    clearUser()
     navigate('/login')
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, updateUser, sessionReady, isAuthenticated: !!token }}>
+    <AuthContext.Provider value={{ user, login, logout, updateUser, sessionReady, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   )

@@ -70,7 +70,7 @@ docker compose up -d
 
 | Variable | Default | Description |
 |---|---|---|
-| `JWT_SECRET` | — | **Required.** Session signing secret (`openssl rand -hex 32`) |
+| `JWT_SECRET` | — | **Required.** Session signing secret, at least 32 characters (`openssl rand -hex 32`) |
 | `TZ` | `UTC` | Time zone, e.g. `America/Bogota` |
 | `ALLOW_REGISTRATION` | `false` | Show a sign-up option on the login screen |
 | `SEED_DEMO` | `true` | Create 4 demo pets on the very first start |

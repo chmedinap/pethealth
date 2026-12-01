@@ -78,6 +78,20 @@ describe('archivos', () => {
     assert.equal(res.status, 400)
   })
 
+  it('rejects a file whose content does not match its declared type, and deletes it', async () => {
+    const files = sub => fs.readdirSync(path.join(dataDir, 'uploads', sub)).length
+    const before = { photos: files('photos'), pdfs: files('pdfs'), attachments: files('attachments') }
+    const html = Buffer.from('<html><script>alert(1)</script></html>')
+
+    const photo = await as(alice).post(`/api/pets/${pet.id}/photo`).attach('photo', html, { filename: 'x.png', contentType: 'image/png' })
+    const pdf = await as(alice).post(`/api/pets/${pet.id}/exams`).field('exam_type', 'X').field('exam_date', '2024-01-10')
+      .attach('pdf', html, { filename: 'x.pdf', contentType: 'application/pdf' })
+    const attachment = await as(alice).post(`/api/exams/${exam.id}/attachments`).attach('file', PNG, { filename: 'x.pdf', contentType: 'application/pdf' })
+
+    assert.deepEqual([photo.status, pdf.status, attachment.status], [400, 400, 400])
+    assert.deepEqual({ photos: files('photos'), pdfs: files('pdfs'), attachments: files('attachments') }, before, 'nothing left on disk')
+  })
+
   it('no permite path traversal', async () => {
     assert.equal((await request().get('/uploads/../pethealth.db').set('Cookie', aliceCookie)).status, 404)
     assert.equal((await request().get('/uploads/%2e%2e/pethealth.db').set('Cookie', aliceCookie)).status, 404)

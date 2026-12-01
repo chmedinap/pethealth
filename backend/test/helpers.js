@@ -8,7 +8,7 @@ function setupEnv(extra = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pethealth-test-'))
   Object.assign(process.env, {
     NODE_ENV: 'test',
-    JWT_SECRET: 'test-secret',
+    JWT_SECRET: 'test-secret-'.padEnd(64, 'x'), // production mode (logging.test.js) requires >= 32 chars
     DATA_DIR: dataDir,
     ALLOW_REGISTRATION: 'true',
     LOGIN_RATE_LIMIT: '0',

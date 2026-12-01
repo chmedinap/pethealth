@@ -4,13 +4,17 @@ JSON REST API under `/api`, used by the web app. Request and response bodies are
 
 ## Authentication
 
-Sign in with `POST /api/auth/login` and send the returned token on every request:
+`POST /api/auth/login` returns `{ token, user }` and sets the session as an httpOnly cookie (`ph_session`, `SameSite=Lax`). Sessions last 7 days; renew them with `POST /api/auth/refresh`.
 
-```
-Authorization: Bearer <token>
-```
+- **Scripts and other clients:** send the token on every request. No cookie or extra header is needed.
 
-Tokens last 7 days; renew them with `POST /api/auth/refresh`. Login also sets an httpOnly cookie, scoped to `/uploads`, that authorizes `<img>` tags and file links.
+  ```
+  Authorization: Bearer <token>
+  ```
+
+- **The web app** uses the cookie, which page scripts can't read. Requests that change data (anything but `GET`/`HEAD`/`OPTIONS`) authenticated by the cookie must also send `X-PetHealth: 1`, or they get `403` with `code: "CSRF"`. Another site can't add that header, so it can't act on your behalf.
+
+The token appears in a response body only for login, registration and requests that came with a Bearer token, never for a request authenticated by the cookie.
 
 Public endpoints (no token): `GET /api/auth/config`, `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/logout` and the calendar feed `GET /api/calendar/:token.ics`.
 
@@ -44,7 +48,7 @@ A record the user can't see returns `404`, so its existence isn't revealed. A ch
 | GET | `/api/auth/config` | Public options: `{ allowRegistration }` |
 | POST | `/api/auth/login` | `{ username, password }` → `{ token, user }` |
 | POST | `/api/auth/register` | Same body; only when `ALLOW_REGISTRATION=true` |
-| POST | `/api/auth/refresh` | New token and cookie |
+| POST | `/api/auth/refresh` | Renews the session cookie; returns a new token only to Bearer clients |
 | POST | `/api/auth/logout` | Clears the file cookie |
 
 ## Account
@@ -53,8 +57,9 @@ A record the user can't see returns `404`, so its existence isn't revealed. A ch
 |---|---|---|
 | GET | `/api/users/me` | Profile: `username`, `email`, `notifyEmail`, `currency`, `lang`, `calendarToken`, `emailEnabled` |
 | PUT | `/api/users/me` | Update any of `{ email, notify_email, currency, lang }`. `currency` is an ISO code (`COP`, `USD`…), `lang` is `es` or `en` |
-| PUT | `/api/users/me/password` | `{ current_password, new_password }`; signs out other sessions and returns a new token |
-| POST | `/api/users/me/sessions/revoke` | Sign out of all other devices; returns a new token |
+| PUT | `/api/users/me/password` | `{ current_password, new_password }`; signs out other sessions and renews this one |
+| POST | `/api/users/me/sessions/revoke` | Sign out of all other devices; renews this session |
+| DELETE | `/api/users/me` | `{ password }`. Deletes the account, the user's own pets with their whole history and files, their vet directory and every share. Doses they logged on other people's pets stay, without an author. `400` on a wrong password |
 | POST | `/api/users/me/calendar-token` | Create or replace the private calendar link (the old one stops working) |
 | DELETE | `/api/users/me/calendar-token` | Turn the calendar feed off |
 | POST | `/api/users/me/test-email` | Send the reminder digest now. Optional `{ today }`; `400` if SMTP or the user's email isn't set |

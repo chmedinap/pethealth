@@ -84,12 +84,6 @@ export default function AddExam() {
 
   return (
     <>
-      <style>{`
-        .ex-input:focus { border-color: var(--color-primary) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent); }
-        .ex-cell-input:focus { background: color-mix(in srgb, var(--color-primary) 8%, transparent) !important; }
-        @media (max-width: 600px) { .values-table{display:none} .values-mobile{display:flex !important} }
-        @media (min-width: 601px) { .values-mobile{display:none !important} }
-      `}</style>
       <Navbar />
       <main style={{ paddingTop: '80px', paddingLeft: '24px', paddingRight: '24px', paddingBottom: '60px', maxWidth: '680px', margin: '0 auto', boxSizing: 'border-box' }}>
         <div style={{ background: 'var(--bg-secondary)', borderRadius: '24px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-card)', padding: '32px', marginTop: '24px' }}>

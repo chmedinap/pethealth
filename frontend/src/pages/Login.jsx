@@ -36,7 +36,7 @@ export default function Login() {
     setLoading(true)
     try {
       const { data } = await (isRegister ? registerUser : loginUser)({ username, password })
-      login({ token: data.token, user: data.user })
+      login({ user: data.user })
       navigate(data.user.mustChangePassword ? '/account' : '/')
     } catch (err) {
       setError(err.response?.data?.error || t.common.error500)
@@ -51,26 +51,6 @@ export default function Login() {
 
   return (
     <>
-      <style>{`
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(20px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        .login-card { animation: fadeUp 0.4s ease-out both; }
-        .login-input {
-          width: 100%; border: 1px solid var(--border-color);
-          background: var(--bg-tertiary); color: var(--text-primary);
-          border-radius: 10px; padding: 10px 14px;
-          font-family: 'Nunito', sans-serif; font-size: 0.95rem;
-          outline: none; box-sizing: border-box;
-        }
-        .login-input:focus {
-          border-color: var(--color-primary);
-          box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent);
-        }
-        .login-input::placeholder { color: var(--text-muted); }
-      `}</style>
-
       <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
 
         {/* Theme toggle */}

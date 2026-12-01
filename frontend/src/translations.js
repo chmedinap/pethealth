@@ -215,6 +215,11 @@ const translations = {
       revokeBtn: 'Cerrar sesión en los demás dispositivos',
       revokeConfirm: 'Se cerrará la sesión en todos los demás dispositivos. ¿Continuar?',
       revokeDone: 'Listo: las demás sesiones se cerraron.',
+      deleteTitle: 'Eliminar mi cuenta',
+      deleteSub: 'Borra tu cuenta, tus mascotas con todo su historial y archivos, y tu directorio de veterinarios. Las mascotas que otros compartieron contigo no se tocan. No se puede deshacer.',
+      deleteBtn: 'Eliminar mi cuenta',
+      deleteConfirm: 'Se borrarán tu cuenta y todas tus mascotas, con su historial y archivos. Las copias de seguridad automáticas los conservan hasta que se renueven. ¿Eliminar definitivamente?',
+      deletePasswordRequired: 'Escribe tu contraseña para confirmar.',
     },
     dashboard: {
       importBtn: 'Importar',
@@ -760,6 +765,11 @@ const translations = {
       revokeBtn: 'Sign out of all other devices',
       revokeConfirm: 'All other devices will be signed out. Continue?',
       revokeDone: 'Done: the other sessions were signed out.',
+      deleteTitle: 'Delete my account',
+      deleteSub: 'Deletes your account, your pets with their whole history and files, and your vet directory. Pets others shared with you are not touched. This cannot be undone.',
+      deleteBtn: 'Delete my account',
+      deleteConfirm: 'Your account and all your pets, with their history and files, will be deleted. Automatic backups keep them until they rotate out. Delete permanently?',
+      deletePasswordRequired: 'Type your password to confirm.',
     },
     dashboard: {
       importBtn: 'Import',

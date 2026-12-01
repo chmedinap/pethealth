@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, KeyRound, Check, User, ShieldAlert, LogOut, Mail, CalendarDays, Wallet, Copy, ExternalLink, RefreshCw } from 'lucide-react'
+import { ArrowLeft, KeyRound, Check, User, ShieldAlert, LogOut, Mail, CalendarDays, Wallet, Copy, ExternalLink, RefreshCw, Trash2 } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import { useLanguage } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
-import { getMe, changePassword, revokeOtherSessions, updateMe, createCalendarToken, deleteCalendarToken, sendTestEmail } from '../api'
+import { getMe, changePassword, revokeOtherSessions, deleteAccount, updateMe, createCalendarToken, deleteCalendarToken, sendTestEmail } from '../api'
 import { copyText, formatDate, todayISO } from '../utils/format'
 import { useFeedback } from '../context/FeedbackContext'
 
@@ -136,6 +136,48 @@ function CareSettings({ me, setMe, t, lang }) {
         )}
       </div>
     </>
+  )
+}
+
+// Deletes the account and everything it owns, after the password and a second confirmation
+function DeleteAccount({ t }) {
+  const ta = t.account
+  const { askConfirm } = useFeedback()
+  const { logout } = useAuth()
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function handleDelete(e) {
+    e.preventDefault()
+    if (!password) { setError(ta.deletePasswordRequired); return }
+    if (!await askConfirm(ta.deleteConfirm, { confirmLabel: ta.deleteBtn })) return
+    setBusy(true)
+    try {
+      await deleteAccount(password)
+      logout()
+    } catch (err) {
+      setError(err.response?.data?.error || t.common.error500)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="fsection" onSubmit={handleDelete}>
+      <SectionHead icon={Trash2} title={ta.deleteTitle} sub={ta.deleteSub} />
+      <div className="field">
+        <label htmlFor="delete-password">{t.account.currentPassword}</label>
+        <input id="delete-password" name="delete-password" className="input" type="password" autoComplete="current-password"
+          value={password} onChange={e => { setPassword(e.target.value); setError('') }} />
+      </div>
+      {error && <p role="alert" style={{ color: 'var(--danger-ink)', fontWeight: 700, fontSize: 14, margin: '14px 0 0' }}>⚠️ {error}</p>}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 18 }}>
+        <button className="btn btn-danger btn-sm" type="submit" disabled={busy}>
+          <Trash2 size={16} />
+          {busy ? t.common.saving : ta.deleteBtn}
+        </button>
+      </div>
+    </form>
   )
 }
 
@@ -279,6 +321,8 @@ export default function Account() {
               {revokeMsg && <p style={{ color: 'var(--text-2)', fontWeight: 700, fontSize: 14, margin: '12px 0 0' }}>{revokeMsg}</p>}
             </div>
           )}
+
+          {!mustChange && <DeleteAccount t={t} />}
         </div>
       </main>
     </>
