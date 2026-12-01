@@ -27,9 +27,8 @@ import { speciesMeta, speciesLabel } from '../utils/species'
 import { vaccineStatus, latestDoseIds } from '../utils/vaccines'
 import { parameterCounts } from '../utils/labs'
 import { latestParasiteIds, parasiteStatus } from '../utils/parasites'
+import { profileTab } from '../utils/profileTabs'
 import { useFeedback } from '../context/FeedbackContext'
-
-const TABS = ['checkups', 'exams', 'vaccines', 'parasites', 'weight', 'expenses', 'timeline']
 
 // Resumen en texto plano para compartir con el veterinario o la familia
 function buildSummary(pet, { checkups, exams, vaccines, parasites, conditions }, t, lang) {
@@ -149,7 +148,7 @@ export default function PetProfile() {
   const { askConfirm, toast } = useFeedback()
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
-  const tab = TABS.includes(searchParams.get('tab')) ? searchParams.get('tab') : 'checkups'
+  const tab = profileTab(searchParams.get('tab'))
   const setTab = next => { setAddRequest(0); setSearchParams(next === 'checkups' ? {} : { tab: next }, { replace: true }) }
 
   const [pet, setPet] = useState(null)
