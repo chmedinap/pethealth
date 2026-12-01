@@ -92,3 +92,26 @@ describe('revocación de sesiones', () => {
     assert.equal((await as(res.body.token).get('/api/pets')).status, 200)
   })
 })
+
+describe('file access cookie', () => {
+  it('ignores a malformed cookie set by another app on the same host', async () => {
+    const res = await request().post('/api/auth/register').send({ username: 'nora', password: 'password123' })
+    const session = res.headers['set-cookie'][0].split(';')[0]
+    const files = await request().get('/uploads/photos/missing.jpg').set('Cookie', `other_app=50%; ${session}`)
+    assert.equal(files.status, 404, 'signed in and the file does not exist: not a 500')
+  })
+})
+
+describe('API routes require a session', () => {
+  it('answers 401 without a token, including unknown /api paths', async () => {
+    for (const url of ['/api/pets', '/api/vets', '/api/reminders', '/api/checkups/1', '/api/does-not-exist']) {
+      assert.equal((await request().get(url)).status, 401, url)
+    }
+  })
+
+  it('keeps login, health and the calendar feed public', async () => {
+    assert.equal((await request().get('/api/auth/config')).status, 200)
+    assert.equal((await request().get('/api/health')).status, 200)
+    assert.equal((await request().get(`/api/calendar/${'0'.repeat(48)}.ics`)).status, 404)
+  })
+})

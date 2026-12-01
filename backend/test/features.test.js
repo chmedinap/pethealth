@@ -71,6 +71,13 @@ describe('historial de peso', () => {
     assert.equal(await current(), 10)
   })
 
+  it('deleting every weight entry clears the current weight', async () => {
+    const other = await createPet(token, { name: 'Ligero', species: 'cat', weight_kg: 50 })
+    const [only] = (await as(token).get(`/api/pets/${other.id}/weights`)).body
+    await as(token).delete(`/api/weights/${only.id}`)
+    assert.equal((await as(token).get(`/api/pets/${other.id}`)).body.weight_kg, null)
+  })
+
   it('editar el peso desde el perfil lo agrega al historial', async () => {
     await as(token).put(`/api/pets/${pet.id}`).send({ weight_kg: 11 })
     assert.equal((await weights()).at(-1).weight_kg, 11)

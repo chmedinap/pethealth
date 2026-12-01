@@ -3,13 +3,12 @@ const db = require('../db')
 const { requireAccess } = require('../access')
 const { clean, isISODate } = require('../validate')
 
-// pets.weight_kg es siempre el registro más reciente del historial
+// pets.weight_kg is always the latest history entry, or NULL once the history is empty
 function syncPetWeight(petId) {
   db.prepare(`
-    UPDATE pets SET weight_kg = COALESCE(
-      (SELECT weight_kg FROM weight_logs WHERE pet_id = @petId ORDER BY measured_on DESC, id DESC LIMIT 1),
-      weight_kg
-    ) WHERE id = @petId
+    UPDATE pets SET weight_kg =
+      (SELECT weight_kg FROM weight_logs WHERE pet_id = @petId ORDER BY measured_on DESC, id DESC LIMIT 1)
+    WHERE id = @petId
   `).run({ petId })
 }
 
