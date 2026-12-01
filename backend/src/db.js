@@ -12,7 +12,7 @@ try {
 } catch (err) {
   console.error(`❌ No se puede escribir en ${DATA_DIR} (${err.code}).`)
   console.error('   La carpeta de datos debe pertenecer al usuario 1000. En el host: sudo chown -R 1000:1000 ./data')
-  console.error('   Más información: https://github.com/chmedinap/pethealth#upgrading-from-a-version-that-ran-as-root')
+  console.error('   Más información: https://pethealth.dev/docs/configuration/backups-and-upgrades/#upgrading-from-a-version-that-ran-as-root')
   process.exit(1)
 }
 

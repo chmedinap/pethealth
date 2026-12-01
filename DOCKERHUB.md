@@ -112,7 +112,7 @@ Database migrations run automatically on startup.
 > docker compose down && sudo chown -R 1000:1000 ./data && docker compose up -d
 > ```
 >
-> Named volume: `docker run --rm -v <volume-name>:/data alpine chown -R 1000:1000 /data`. Details: [Upgrading from a version that ran as root](https://github.com/chmedinap/pethealth#upgrading-from-a-version-that-ran-as-root).
+> Named volume: `docker run --rm -v <volume-name>:/data alpine chown -R 1000:1000 /data`. Details: [Upgrading from a version that ran as root](https://pethealth.dev/docs/configuration/backups-and-upgrades/#upgrading-from-a-version-that-ran-as-root).
 
 ## Platforms and tags
 
