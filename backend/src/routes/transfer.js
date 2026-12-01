@@ -7,7 +7,7 @@ const AdmZip = require('adm-zip')
 const db = require('../db')
 const { requireAccess } = require('../access')
 const { UPLOADS_DIR } = require('../config')
-const { resolveUploadPath, removeFiles } = require('../files')
+const { resolveUploadPath, removeFiles, sniff } = require('../files')
 const { isISODate, isBlank, isValidCost, cleanCost, todayISO } = require('../validate')
 const { SPECIES } = require('./pets')
 const { PARASITE_KINDS } = require('./parasites')
@@ -94,15 +94,6 @@ class ImportError extends Error {}
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_ZIP_MB * 1024 * 1024, files: 1 } })
 
-// El tipo real se deduce del contenido, no del nombre ni de lo que diga el JSON
-function sniff(buf) {
-  if (buf.subarray(0, 4).toString('latin1') === '%PDF') return { kind: 'pdf', ext: '.pdf' }
-  if (buf.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return { kind: 'image', ext: '.png' }
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { kind: 'image', ext: '.jpg' }
-  if (buf.subarray(0, 4).toString('latin1') === 'GIF8') return { kind: 'image', ext: '.gif' }
-  if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return { kind: 'image', ext: '.webp' }
-  return null
-}
 
 const text = v => (isBlank(v) ? null : String(v).trim())
 const date = v => (isISODate(v) ? v : null)

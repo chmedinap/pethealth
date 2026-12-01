@@ -31,17 +31,26 @@ function verifyToken(token) {
   }
 }
 
-function bearerToken(req) {
+// The browser sends the httpOnly session cookie; scripts send "Authorization: Bearer <token>"
+function sessionToken(req) {
   const header = req.headers['authorization']
-  return header && header.startsWith('Bearer ') ? header.slice(7) : null
+  if (header && header.startsWith('Bearer ')) return { token: header.slice(7), via: 'bearer' }
+  const cookie = parseCookies(req.headers.cookie)[SESSION_COOKIE]
+  return cookie ? { token: cookie, via: 'cookie' } : null
 }
 
-// API: solo header Authorization. No se acepta la cookie aquí, así las
-// peticiones que modifican datos no son vulnerables a CSRF.
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
 function authMiddleware(req, res, next) {
-  const token = bearerToken(req)
-  const user = token && verifyToken(token)
+  const session = sessionToken(req)
+  const user = session && verifyToken(session.token)
   if (!user) return res.status(401).json({ error: 'Token inválido o expirado' })
+
+  // CSRF: the browser attaches the cookie on its own, even to requests started by another site
+  // (or another app on this host). A custom header can only come from our own pages: no CORS allows it.
+  if (session.via === 'cookie' && !SAFE_METHODS.has(req.method) && !req.get('X-PetHealth')) {
+    return res.status(403).json({ error: 'Petición rechazada', code: 'CSRF' })
+  }
 
   const path = req.originalUrl.split('?')[0]
   if (user.must_change_password && !PASSWORD_CHANGE_ALLOWED.has(path)) {
@@ -49,14 +58,14 @@ function authMiddleware(req, res, next) {
   }
 
   req.user = user
+  req.authVia = session.via
   next()
 }
 
-// Archivos (/uploads): las etiquetas <img> y los enlaces no envían headers,
-// así que aquí también se acepta la cookie de sesión httpOnly.
+// Files (/uploads): <img> tags and links send the cookie. Read-only, so no CSRF header needed.
 function fileAuthMiddleware(req, res, next) {
-  const token = bearerToken(req) || parseCookies(req.headers.cookie)[SESSION_COOKIE]
-  const user = token && verifyToken(token)
+  const session = sessionToken(req)
+  const user = session && verifyToken(session.token)
   if (!user) return res.status(401).end()
   req.user = user
   next()

@@ -12,9 +12,11 @@ function publicUser(user) {
   }
 }
 
-// Emite un JWT (para la API) y la cookie httpOnly (para /uploads).
-// `tv` es la token_version del usuario: al incrementarla se invalidan
-// todos los tokens emitidos antes (cambio de contraseña, "cerrar otras sesiones").
+// Issues the JWT as an httpOnly cookie for the whole app (the browser session).
+// `tv` is the user's token_version: bumping it invalidates every token issued before
+// (password change, "sign out other devices").
+// The token also goes in the body for login/register and Bearer clients (scripts), but never
+// for a cookie request: otherwise any script on the page could read it from /refresh.
 function issueSession(req, res, user) {
   const token = jwt.sign(
     { id: user.id, username: user.username, tv: user.token_version || 0 },
@@ -26,12 +28,14 @@ function issueSession(req, res, user) {
     sameSite: 'lax',
     secure: req.secure,
     maxAge: SESSION_MAX_AGE_MS,
-    path: '/uploads',
+    path: '/',
   })
-  return { token, user: publicUser(user) }
+  res.clearCookie(SESSION_COOKIE, { path: '/uploads' }) // cookie from versions <= 1.2.x
+  return req.authVia === 'cookie' ? { user: publicUser(user) } : { token, user: publicUser(user) }
 }
 
 function clearSession(res) {
+  res.clearCookie(SESSION_COOKIE, { path: '/' })
   res.clearCookie(SESSION_COOKIE, { path: '/uploads' })
 }
 

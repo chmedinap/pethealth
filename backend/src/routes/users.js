@@ -4,8 +4,10 @@ const bcrypt = require('bcryptjs')
 const db = require('../db')
 const { emailEnabled, sendDigest } = require('../notify')
 const { isISODate, EMAIL_RE } = require('../validate')
-const { MIN_PASSWORD } = require('./auth')
-const { issueSession, publicUser } = require('../session')
+const { MIN_PASSWORD, BCRYPT_COST } = require('./auth')
+const { issueSession, clearSession, publicUser } = require('../session')
+const { petFileUrls } = require('./pets')
+const { removeFiles } = require('../files')
 
 const router = express.Router()
 
@@ -97,29 +99,53 @@ router.post('/me/test-email', async (req, res) => {
 })
 
 // PUT /api/users/me/password — cambia la contraseña y cierra las demás sesiones
-router.put('/me/password', (req, res) => {
-  const currentPassword = String(req.body.current_password || '')
-  const newPassword = String(req.body.new_password || '')
+router.put('/me/password', async (req, res, next) => {
+  try {
+    const currentPassword = String(req.body.current_password || '')
+    const newPassword = String(req.body.new_password || '')
 
-  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)
-  if (!bcrypt.compareSync(currentPassword, user.password_hash)) {
-    return res.status(400).json({ error: 'La contraseña actual es incorrecta' })
-  }
-  if (newPassword.length < MIN_PASSWORD) {
-    return res.status(400).json({ error: `El password debe tener al menos ${MIN_PASSWORD} caracteres` })
-  }
-  if (newPassword === currentPassword) {
-    return res.status(400).json({ error: 'La nueva contraseña debe ser distinta de la actual' })
-  }
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)
+    if (!await bcrypt.compare(currentPassword, user.password_hash)) {
+      return res.status(400).json({ error: 'La contraseña actual es incorrecta' })
+    }
+    if (newPassword.length < MIN_PASSWORD) {
+      return res.status(400).json({ error: `El password debe tener al menos ${MIN_PASSWORD} caracteres` })
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ error: 'La nueva contraseña debe ser distinta de la actual' })
+    }
 
-  db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?')
-    .run(bcrypt.hashSync(newPassword, 10), req.user.id)
-  res.json({ message: 'Contraseña actualizada', ...revokeOtherSessions(req, res) })
+    const hash = await bcrypt.hash(newPassword, BCRYPT_COST)
+    db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?').run(hash, req.user.id)
+    res.json({ message: 'Contraseña actualizada', ...revokeOtherSessions(req, res) })
+  } catch (err) {
+    next(err)
+  }
 })
 
 // POST /api/users/me/sessions/revoke — "cerrar sesión en los demás dispositivos"
 router.post('/me/sessions/revoke', (req, res) => {
   res.json({ message: 'Sesiones cerradas', ...revokeOtherSessions(req, res) })
+})
+
+// DELETE /api/users/me { password } — deletes the account and everything it owns.
+// ON DELETE CASCADE removes the user's pets with their whole history, their vets and every
+// share to or from them; doses they logged on other people's pets stay, with no author.
+// Automatic backups in data/backups keep the data until they rotate out (BACKUP_KEEP).
+router.delete('/me', async (req, res, next) => {
+  try {
+    const user = loadUser(req.user.id)
+    if (!await bcrypt.compare(String(req.body?.password || ''), user.password_hash)) {
+      return res.status(400).json({ error: 'La contraseña es incorrecta' })
+    }
+    const files = db.prepare('SELECT id FROM pets WHERE user_id = ?').all(user.id).flatMap(p => petFileUrls(p.id))
+    db.prepare('DELETE FROM users WHERE id = ?').run(user.id)
+    removeFiles(files)
+    clearSession(res)
+    res.json({ message: 'Cuenta eliminada' })
+  } catch (err) {
+    next(err)
+  }
 })
 
 module.exports = router

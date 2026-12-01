@@ -25,10 +25,33 @@ class UploadError extends Error {
   }
 }
 
+// The real type comes from the first bytes, never from the file name or the declared MIME type
+function sniff(buf) {
+  if (buf.subarray(0, 4).toString('latin1') === '%PDF') return { kind: 'pdf', ext: '.pdf' }
+  if (buf.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return { kind: 'image', ext: '.png' }
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { kind: 'image', ext: '.jpg' }
+  if (buf.subarray(0, 4).toString('latin1') === 'GIF8') return { kind: 'image', ext: '.gif' }
+  if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return { kind: 'image', ext: '.webp' }
+  return null
+}
+
+// After multer writes the file: its bytes must match the type the browser declared.
+// On mismatch the global error handler deletes the file.
+function checkContent(types) {
+  return (req, res, next) => {
+    if (!req.file) return next()
+    const head = Buffer.alloc(12)
+    const fd = fs.openSync(req.file.path, 'r')
+    try { fs.readSync(fd, head, 0, 12, 0) } finally { fs.closeSync(fd) }
+    if (sniff(head)?.ext !== types[req.file.mimetype]) return next(new UploadError('El contenido del archivo no coincide con su tipo'))
+    next()
+  }
+}
+
 // Crea un middleware de multer que guarda en uploads/<subdir> con nombre aleatorio.
 // La extensión sale del mimetype validado, nunca del nombre original del archivo.
 function createUploader({ subdir, types, maxMb }) {
-  return multer({
+  const upload = multer({
     storage: multer.diskStorage({
       destination: path.join(UPLOADS_DIR, subdir),
       filename: (req, file, cb) => {
@@ -41,6 +64,8 @@ function createUploader({ subdir, types, maxMb }) {
       cb(new UploadError('Tipo de archivo no permitido'))
     },
   })
+  // Same call shape as multer (uploader.single('field')), plus the content check
+  return { single: field => [upload.single(field), checkContent(types)] }
 }
 
 const uploadPhoto = createUploader({ subdir: 'photos', types: IMAGE_TYPES, maxMb: 5 })
@@ -72,6 +97,7 @@ module.exports = {
   uploadPdf,
   uploadAttachment,
   UploadError,
+  sniff,
   resolveUploadPath,
   removeFile,
   removeFiles,

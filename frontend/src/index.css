@@ -946,3 +946,28 @@ button.tline-item:hover, button.tline-item:focus-visible { background: var(--sur
   .dash-import { padding-left: 12px; padding-right: 12px; }
   .dash-import .label { display: none; }
 }
+
+/* Login and pet form (moved out of inline <style> so the CSP needs no 'unsafe-inline') */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.login-card { animation: fadeUp 0.4s ease-out both; }
+.login-input {
+  width: 100%; border: 1px solid var(--border-color);
+  background: var(--bg-tertiary); color: var(--text-primary);
+  border-radius: 10px; padding: 10px 14px;
+  font-family: 'Nunito', sans-serif; font-size: 0.95rem;
+  outline: none; box-sizing: border-box;
+}
+.login-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent);
+}
+.login-input::placeholder { color: var(--text-muted); }
+.pet-input:focus { border-color: var(--color-primary) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent); }
+/* Exam form */
+.ex-input:focus { border-color: var(--color-primary) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent); }
+.ex-cell-input:focus { background: color-mix(in srgb, var(--color-primary) 8%, transparent) !important; }
+@media (max-width: 600px) { .values-table{display:none} .values-mobile{display:flex !important} }
+@media (min-width: 601px) { .values-mobile{display:none !important} }

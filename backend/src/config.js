@@ -15,6 +15,14 @@ if (!JWT_SECRET) {
   process.exit(1)
 }
 
+// Example values from old docs: anyone who copied one has a public secret, and anyone can forge a session
+const PUBLISHED_EXAMPLES = ['change_this_to_a_long_random_secret', 'cambia_esto_por_una_clave_larga_y_segura']
+if (process.env.NODE_ENV === 'production' && (JWT_SECRET.length < 32 || PUBLISHED_EXAMPLES.includes(JWT_SECRET))) {
+  console.error('❌ JWT_SECRET is too weak: use at least 32 random characters, never an example value.')
+  console.error('   Generate one with: openssl rand -hex 32  (every user will have to sign in again)')
+  process.exit(1)
+}
+
 module.exports = {
   DATA_DIR,
   UPLOADS_DIR,

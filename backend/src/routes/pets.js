@@ -171,3 +171,4 @@ router.delete('/:id/shares/:userId', requireAccess('pet', 'viewer'), (req, res) 
 
 module.exports = router
 module.exports.SPECIES = SPECIES
+module.exports.petFileUrls = petFileUrls

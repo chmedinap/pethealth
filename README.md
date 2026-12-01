@@ -61,7 +61,7 @@ One Docker container, one SQLite file, no cloud account. Spanish and English int
 ### Multi-user & self-hosting
 - **Sharing** — give family members or a pet sitter view-only or edit access to a pet
 - **Any species** — dogs, cats, birds, rabbits, rodents, ferrets, reptiles, fish, horses…
-- **Account security** — forced change of the default password, login rate limiting, "sign out of other devices"
+- **Account security** — forced change of the default password, login rate limiting, "sign out of other devices", delete your account
 - **Automatic backups** — consistent SQLite snapshots with rotation
 - **Demo data** — a fresh install comes with 4 example pets so you can explore everything right away
 
@@ -145,7 +145,7 @@ All settings are environment variables. Only `JWT_SECRET` is required.
 
 | Variable | Default | Description |
 |---|---|---|
-| `JWT_SECRET` | — | **Required.** Secret for signing sessions. Generate with `openssl rand -hex 32`; the server won't start without it |
+| `JWT_SECRET` | — | **Required.** Secret for signing sessions. Generate with `openssl rand -hex 32`. The server won't start without it, or with one shorter than 32 characters |
 | `TZ` | `UTC` | Server time zone, e.g. `America/Bogota`. Affects "today" for reminders and emails |
 | `ALLOW_REGISTRATION` | `false` | `true` shows a sign-up option on the login screen |
 | `SEED_DEMO` | `true` | Create the 4 demo pets on the very first start |
@@ -265,11 +265,15 @@ On Docker Desktop (Mac or Windows) this is usually not needed. Nothing in your d
 ## Security
 
 - Change the default **admin / admin123** password. The app blocks everything else until you do.
-- Never commit `.env`. Use a long random `JWT_SECRET`.
+- Never commit `.env`. `JWT_SECRET` must be random and at least 32 characters: the server refuses shorter ones and the example values from older docs.
 - Passwords are hashed with bcrypt, and new passwords need at least 8 characters. Failed logins are rate-limited per IP.
+- The session lives in an httpOnly cookie that page scripts can't read, and changes need a header other sites can't send (CSRF protection).
+- Strict security headers: a Content-Security-Policy that only allows the app's own scripts, styles and fonts, and no embedding in other sites.
+- The app loads nothing from the internet: fonts are served by PetHealth itself.
 - Changing your password signs out every other session. *My account → Sign out of all other devices* does the same on demand.
+- *My account → Delete my account* removes the account and your pets with their history and files. Automatic backups keep them until they rotate out.
 - Every record is scoped to the pets a user owns or was given access to. Other users' records answer `404`.
-- Uploads are restricted by type and size, stored under random names and only served to users with access to the pet. Imported files are checked by content, not by name.
+- Uploads are restricted by type and size, checked by content (not by name or declared type), stored under random names and only served to users with access to the pet.
 - Leave `ALLOW_REGISTRATION=false` unless you want anyone on your network to be able to sign up.
 
 > **No security audit.** These protections are good practice, but PetHealth hasn't been through a security audit or penetration testing. Keep it on your local network or behind a VPN, and don't expose it directly to the internet.
@@ -316,7 +320,7 @@ Dependencies are pinned by `package-lock.json` (`npm ci`). The image runs as `no
 |---|---|
 | Frontend | React 18, Vite, React Router, Axios, Lucide icons |
 | Backend | Node.js 20, Express, better-sqlite3 |
-| Auth | JWT + bcrypt; httpOnly cookie for file access |
+| Auth | JWT in an httpOnly cookie (or a Bearer token for scripts) + bcrypt |
 | Email / calendar | nodemailer, iCalendar (RFC 5545) feed |
 | Files | Multer uploads, adm-zip for pet export/import |
 | Packaging | One multi-stage Docker image: the built frontend is served by Express |
