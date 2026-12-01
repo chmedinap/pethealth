@@ -7,8 +7,9 @@ export function dosesPerDay(frequency) {
   const f = String(frequency ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   if (!f.trim()) return null
   if (/seman|week|mensual|mes\b|month|unica|single|once only|segun|as needed|demanda/.test(f)) return null
-  // "cada 2 días" is every other day, not 2 a day
-  if (/(?:cada|every)\s*\d+\s*(?:dia|day)/.test(f)) return null
+  // "cada 2 días" is every other day, not 2 a day; only "cada 1 día" is daily
+  const everyDays = f.match(/(?:cada|every)\s*(\d+(?:[.,]\d+)?)\s*(?:dia|day)/)
+  if (everyDays) return parseFloat(everyDays[1].replace(',', '.')) === 1 ? 1 : null
 
   const hours = f.match(/(?:cada|every)\s*(\d+(?:[.,]\d+)?)\s*(?:h|hora|hour)/)
   if (hours) {

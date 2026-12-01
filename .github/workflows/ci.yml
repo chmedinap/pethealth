@@ -9,6 +9,7 @@ on:
 jobs:
   backend:
     name: Backend tests
+    timeout-minutes: 10   # a hung request would otherwise block the runner for 6 h
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -23,6 +24,7 @@ jobs:
 
   frontend:
     name: Frontend tests & build
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -40,6 +42,7 @@ jobs:
 
   docker:
     name: Docker image
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
