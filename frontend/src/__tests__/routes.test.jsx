@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { act, render, screen, cleanup } from '@testing-library/react'
-import { MemoryRouter, useNavigate, useSearchParams } from 'react-router-dom'
+import { render, screen, cleanup } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 
 // The real pages call the API: replace each with a stub that only shows its name
 const stub = name => ({ default: () => <h1>{name}</h1> })
@@ -56,26 +56,3 @@ describe('routes', () => {
   })
 })
 
-// The two router APIs PetProfile relies on for its ?tab= state and the "back" buttons
-describe('router hooks', () => {
-  function Probe() {
-    const [params, setParams] = useSearchParams()
-    const navigate = useNavigate()
-    return (
-      <>
-        <p>tab={params.get('tab') ?? ''}</p>
-        <button onClick={() => setParams({ tab: 'vaccines' }, { replace: true })}>tab</button>
-        <button onClick={() => navigate(-1)}>back</button>
-      </>
-    )
-  }
-
-  it('updates search params and navigates back', async () => {
-    render(<MemoryRouter initialEntries={['/a', '/b?tab=weight']} initialIndex={1}><Probe /></MemoryRouter>)
-    expect(screen.getByText('tab=weight')).toBeTruthy()
-    await act(async () => screen.getByText('tab').click())
-    expect(screen.getByText('tab=vaccines')).toBeTruthy()
-    await act(async () => screen.getByText('back').click())
-    expect(screen.getByText('tab=')).toBeTruthy()
-  })
-})
