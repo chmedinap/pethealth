@@ -23,7 +23,7 @@ function PrivateRoute() {
   return <Outlet />
 }
 
-function AppRoutes() {
+export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
