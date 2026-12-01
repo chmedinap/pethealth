@@ -17,7 +17,7 @@ describe('JWT_SECRET in production', () => {
   })
 
   it('refuses the example values published in old docs', () => {
-    for (const secret of ['change_this_to_a_long_random_secret', 'cambia_esto_por_una_clave_larga_y_segura']) {
+    for (const secret of ['change_this_to_a_long_random_secret', 'cambia_esto_por_una_clave_larga_y_segura', 'paste-the-output-of-openssl-rand-hex-32']) {
       const res = start(secret)
       assert.equal(res.status, 1, secret)
       assert.match(res.stderr, /openssl rand -hex 32/)
