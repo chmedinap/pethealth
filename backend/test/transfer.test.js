@@ -35,7 +35,9 @@ before(async () => {
     .attach('pdf', PDF, { filename: 'h.pdf', contentType: 'application/pdf' })
   await as(ana).post(`/api/pets/${pet.id}/vaccines`).send({ name: 'Mixomatosis', date_given: '2025-01-10', next_due_date: '2025-07-10' })
   await as(ana).post(`/api/pets/${pet.id}/parasites`).send({ kind: 'internal', product: 'Panacur', date_given: '2025-01-10' })
-  await as(ana).post(`/api/pets/${pet.id}/conditions`).send({ kind: 'allergy', name: 'Alfalfa' })
+  const cond = (await as(ana).post(`/api/pets/${pet.id}/conditions`).send({ kind: 'allergy', name: 'Alfalfa' })).body
+  const obs = (await as(ana).post(`/api/pets/${pet.id}/observations`).send({ observed_on: '2025-01-12', observed_time: '20:30', text: 'Estornuda tras comer heno', condition_id: cond.id })).body
+  await as(ana).post(`/api/observations/${obs.id}/attachments`).attach('file', PNG, { filename: 'heno.png', contentType: 'image/png' })
   await as(ana).post(`/api/pets/${pet.id}/weights`).send({ measured_on: '2025-01-10', weight_kg: 2.3 })
 })
 
@@ -51,8 +53,10 @@ it('exporta un ZIP con el historial y los archivos', async () => {
   assert.equal(data.pet.name, 'Viajero')
   assert.equal(data.checkups[0].medications[0].doses.length, 1)
   assert.equal(data.exams[0].checkup_ref, data.checkups[0].ref)
-  // foto + adjunto + PDF del examen
-  assert.equal(zip.getEntries().filter(e => e.entryName.startsWith('files/')).length, 3)
+  assert.equal(data.observations[0].text, 'Estornuda tras comer heno')
+  assert.equal(data.observations[0].condition_ref, data.conditions[0].ref, 'keeps the observation → condition link')
+  // foto + adjunto + PDF del examen + foto de la observación
+  assert.equal(zip.getEntries().filter(e => e.entryName.startsWith('files/')).length, 4)
   for (const f of [data.pet.photo, data.exams[0].pdf, data.checkups[0].attachments[0].file]) assert.ok(zip.getEntry(f), f)
 })
 
@@ -82,6 +86,11 @@ it('importa como una mascota nueva del usuario, con archivos nuevos', async () =
   assert.equal((await as(beto).get(`/api/pets/${copy.id}/parasites`)).body.length, 1)
   assert.equal((await as(beto).get(`/api/pets/${copy.id}/conditions`)).body[0].name, 'Alfalfa')
   assert.equal((await as(beto).get(`/api/pets/${copy.id}/weights`)).body.length, 2)
+  const [obs] = (await as(beto).get(`/api/pets/${copy.id}/observations`)).body
+  assert.deepEqual([obs.observed_on, obs.observed_time, obs.condition_name], ['2025-01-12', '20:30', 'Alfalfa'])
+  assert.equal(obs.created_by_username, 'beto', 'imported records belong to the importer')
+  assert.equal(obs.attachments.length, 1)
+  assert.ok(fs.existsSync(path.join(dataDir, obs.attachments[0].file_url)))
 
   // La original sigue intacta y solo la ve ana
   assert.equal((await as(beto).get(`/api/pets/${pet.id}`)).status, 404)

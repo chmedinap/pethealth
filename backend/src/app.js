@@ -14,6 +14,7 @@ const { petRouter: vaccinePetRouter, vaccineRouter } = require('./routes/vaccine
 const { petRouter: weightPetRouter, weightRouter } = require('./routes/weights')
 const { petRouter: parasitePetRouter, parasiteRouter } = require('./routes/parasites')
 const { petRouter: conditionPetRouter, conditionRouter } = require('./routes/conditions')
+const { petRouter: observationPetRouter, observationRouter } = require('./routes/observations')
 const remindersRouter = require('./routes/reminders')
 const vetsRouter = require('./routes/vets')
 const calendarRouter = require('./routes/calendar')
@@ -101,6 +102,7 @@ app.use('/api/pets', vaccinePetRouter)   // /api/pets/:petId/vaccines
 app.use('/api/pets', weightPetRouter)    // /api/pets/:petId/weights
 app.use('/api/pets', parasitePetRouter)  // /api/pets/:petId/parasites
 app.use('/api/pets', conditionPetRouter) // /api/pets/:petId/conditions
+app.use('/api/pets', observationPetRouter) // /api/pets/:petId/observations
 
 // Operaciones sobre registros individuales
 app.use('/api/checkups', checkupRouter)
@@ -112,6 +114,7 @@ app.use('/api/weights', weightRouter)
 app.use('/api/doses', doseRouter)
 app.use('/api/parasites', parasiteRouter)
 app.use('/api/conditions', conditionRouter)
+app.use('/api/observations', observationRouter)
 app.use('/api/vets', vetsRouter)
 app.use('/api/attachments', attachmentsRouter)
 

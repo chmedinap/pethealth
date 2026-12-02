@@ -252,6 +252,40 @@ const MIGRATIONS = [
       );
     `)
   },
+
+  // 6 — owner observations (GitHub issue #1); attachments also accept 'observation'.
+  // SQLite can't alter a CHECK, so attachments is rebuilt (same columns and ids).
+  () => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS pet_observations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pet_id INTEGER NOT NULL REFERENCES pets(id) ON DELETE CASCADE,
+        observed_on DATE NOT NULL,
+        observed_time TEXT,
+        text TEXT NOT NULL,
+        condition_id INTEGER REFERENCES pet_conditions(id) ON DELETE SET NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+    `)
+    const sql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'attachments'").get()?.sql || ''
+    if (sql.includes("'observation'")) return
+    db.exec(`
+      CREATE TABLE attachments_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entity_type TEXT CHECK(entity_type IN ('checkup', 'exam', 'observation')) NOT NULL,
+        entity_id INTEGER NOT NULL,
+        file_url TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        file_type TEXT CHECK(file_type IN ('pdf', 'image')) NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      INSERT INTO attachments_new (id, entity_type, entity_id, file_url, file_name, file_type, created_at)
+        SELECT id, entity_type, entity_id, file_url, file_name, file_type, created_at FROM attachments;
+      DROP TABLE attachments;
+      ALTER TABLE attachments_new RENAME TO attachments;
+    `)
+  },
 ]
 
 const currentVersion = db.pragma('user_version', { simple: true })
@@ -282,6 +316,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_parasites_pet ON parasite_treatments(pet_id);
   CREATE INDEX IF NOT EXISTS idx_conditions_pet ON pet_conditions(pet_id);
   CREATE INDEX IF NOT EXISTS idx_vets_user ON vets(user_id);
+  CREATE INDEX IF NOT EXISTS idx_observations_pet ON pet_observations(pet_id, observed_on);
   CREATE UNIQUE INDEX IF NOT EXISTS idx_users_calendar_token ON users(calendar_token);
 
   -- attachments es polimórfica (sin FK), así que sus filas se limpian con triggers.
@@ -295,12 +330,18 @@ db.exec(`
   BEGIN
     DELETE FROM attachments WHERE entity_type = 'exam' AND entity_id = OLD.id;
   END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_observation_attachments AFTER DELETE ON pet_observations
+  BEGIN
+    DELETE FROM attachments WHERE entity_type = 'observation' AND entity_id = OLD.id;
+  END;
 `)
 
 // Limpia filas huérfanas que hayan quedado de versiones anteriores
 db.exec(`
   DELETE FROM attachments WHERE entity_type = 'checkup' AND entity_id NOT IN (SELECT id FROM checkups);
   DELETE FROM attachments WHERE entity_type = 'exam' AND entity_id NOT IN (SELECT id FROM exams);
+  DELETE FROM attachments WHERE entity_type = 'observation' AND entity_id NOT IN (SELECT id FROM pet_observations);
 `)
 
 const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get()
