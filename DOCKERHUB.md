@@ -13,6 +13,7 @@ One container, one SQLite file, no cloud account. Spanish and English interface,
 ## Features
 
 - **Health record** — checkups with prescriptions and attachments, lab exams with PDF and trend charts, vaccines, parasite treatments, allergies and chronic conditions, weight history
+- **Owner observations** — notes and photos of what you notice at home between visits, linked to a condition to follow flare-ups
 - **Upcoming care** — overdue and upcoming visits, boosters and parasite treatments across all your pets
 - **Dose tracking** — tap to log each dose of an active treatment; the daily target comes from the prescription ("every 8 hours" → 3)
 - **Email reminders** (SMTP) and a private **calendar feed** (`.ics`) for Google, Apple or Outlook
