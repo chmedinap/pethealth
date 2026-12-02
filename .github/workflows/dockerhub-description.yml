@@ -1,0 +1,27 @@
+name: Docker Hub description
+
+# DOCKERHUB.md is the repository description on Docker Hub. Sync it when it changes on main,
+# or by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths: [DOCKERHUB.md, .github/workflows/dockerhub-description.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      # Separate token: editing the description needs Read, Write, Delete scope,
+      # more than DOCKERHUB_TOKEN (used to push images) should have.
+      - uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_DESCRIPTION_TOKEN }}
+          repository: martitoci/pethealth
+          readme-filepath: ./DOCKERHUB.md
