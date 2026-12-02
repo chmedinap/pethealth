@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { Moon, Sun } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useLanguage } from '../context/LanguageContext'
 import { getAuthConfig, loginUser, registerUser } from '../api'
 
 export default function Login() {
+  const fid = useId()
   const { isAuthenticated, login } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const { lang, setLang, t } = useLanguage()
@@ -56,10 +58,11 @@ export default function Login() {
         {/* Theme toggle */}
         <button
           onClick={toggleTheme}
-          aria-label="Toggle theme"
-          style={{ position: 'fixed', top: '1rem', right: '1rem', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '50%', width: '40px', height: '40px', fontSize: '1.1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-card)' }}
+          aria-label={theme === 'dark' ? t.common.themeToLight : t.common.themeToDark}
+          title={theme === 'dark' ? t.common.themeToLight : t.common.themeToDark}
+          style={{ position: 'fixed', top: '1rem', right: '1rem', color: 'var(--text)', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '50%', width: '40px', height: '40px', fontSize: '1.1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-card)' }}
         >
-          {theme === 'dark' ? '☀️' : '🌙'}
+          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
         </button>
 
         {/* Card */}
@@ -95,7 +98,7 @@ export default function Login() {
                   background: lang === code
                     ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)'
                     : 'var(--bg-tertiary)',
-                  color: lang === code ? 'var(--color-primary)' : 'var(--text-muted)',
+                  color: lang === code ? 'var(--primary-ink)' : 'var(--text-muted)',
                 }}
               >
                 <span style={{ fontSize: '1rem' }}>{flag}</span>
@@ -109,16 +112,16 @@ export default function Login() {
           {/* Fields */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
+              <label htmlFor={`${fid}-1`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
                 {t.login.username}
               </label>
-              <input className="login-input" type="text" placeholder={t.login.usernamePlaceholder} value={username} onChange={e => setUsername(e.target.value)} onKeyDown={handleKeyDown} autoComplete="username" />
+              <input id={`${fid}-1`} className="login-input" type="text" placeholder={t.login.usernamePlaceholder} value={username} onChange={e => setUsername(e.target.value)} onKeyDown={handleKeyDown} autoComplete="username" />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
+              <label htmlFor={`${fid}-2`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
                 {t.login.password}
               </label>
-              <input className="login-input" type="password" placeholder={t.login.passwordPlaceholder} value={password} onChange={e => setPassword(e.target.value)} onKeyDown={handleKeyDown} autoComplete={isRegister ? 'new-password' : 'current-password'} />
+              <input id={`${fid}-2`} className="login-input" type="password" placeholder={t.login.passwordPlaceholder} value={password} onChange={e => setPassword(e.target.value)} onKeyDown={handleKeyDown} autoComplete={isRegister ? 'new-password' : 'current-password'} />
               {isRegister && (
                 <p style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t.login.passwordHint}</p>
               )}
@@ -134,7 +137,7 @@ export default function Login() {
           <button
             onClick={handleLogin}
             disabled={loading}
-            style={{ marginTop: '1.75rem', width: '100%', background: loading ? 'var(--text-muted)' : 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: '12px', padding: '13px', fontSize: '1rem', fontWeight: 700, fontFamily: 'Nunito, sans-serif', cursor: loading ? 'not-allowed' : 'pointer', letterSpacing: '0.02em' }}
+            style={{ marginTop: '1.75rem', width: '100%', background: loading ? 'var(--text-muted)' : 'var(--color-primary)', color: 'var(--on-primary)', border: 'none', borderRadius: '12px', padding: '13px', fontSize: '1rem', fontWeight: 700, fontFamily: 'Nunito, sans-serif', cursor: loading ? 'not-allowed' : 'pointer', letterSpacing: '0.02em' }}
             onMouseEnter={e => { if (!loading) e.currentTarget.style.background = 'var(--color-primary-hover)' }}
             onMouseLeave={e => { if (!loading) e.currentTarget.style.background = 'var(--color-primary)' }}
           >
@@ -146,7 +149,7 @@ export default function Login() {
           {allowRegistration && (
             <button
               onClick={switchMode}
-              style={{ marginTop: '1rem', width: '100%', background: 'none', border: 'none', color: 'var(--color-primary)', fontWeight: 700, fontSize: '0.875rem', fontFamily: 'Nunito, sans-serif', cursor: 'pointer' }}
+              style={{ marginTop: '1rem', width: '100%', background: 'none', border: 'none', color: 'var(--primary-ink)', fontWeight: 700, fontSize: '0.875rem', fontFamily: 'Nunito, sans-serif', cursor: 'pointer' }}
             >
               {isRegister ? t.login.toLogin : t.login.toRegister}
             </button>

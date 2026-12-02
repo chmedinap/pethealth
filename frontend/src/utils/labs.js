@@ -17,6 +17,15 @@ export function parseRange(range) {
   return min <= max ? { min, max } : null
 }
 
+// Is a value outside its reference range? null when either can't be read as numbers ("positivo", no range):
+// then the user decides by hand
+export function outOfRange(value, range) {
+  const n = parseLabNumber(value)
+  const r = parseRange(range)
+  if (n === null || !r) return null
+  return n < r.min || n > r.max
+}
+
 export function normalizeParam(name) {
   return String(name ?? '').trim().toLowerCase()
 }

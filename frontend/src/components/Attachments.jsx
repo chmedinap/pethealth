@@ -61,16 +61,20 @@ export default function Attachments({ attachments, setAttachments, upload, label
           {attachments.map(att => {
             const ext = att.file_name?.split('.').pop()?.toUpperCase() || 'FILE'
             return (
-              <div key={att.id} className="attach-item" style={{ cursor: 'pointer' }} onClick={() => window.open(att.file_url, '_blank', 'noopener')}>
-                {att.file_type === 'image'
-                  ? <img src={att.file_url} alt={att.file_name} style={{ width: 30, height: 36, borderRadius: 6, objectFit: 'cover' }} />
-                  : <div className="fic">{ext}</div>
-                }
-                <span style={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13 }}>
-                  {att.file_name}
-                </span>
+              <div key={att.id} className="attach-item">
+                {/* A real link: opens with Enter, middle-click and "open in new tab" */}
+                <a className="attach-link" href={att.file_url} target="_blank" rel="noopener noreferrer" title={att.file_name}>
+                  {att.file_type === 'image'
+                    ? <img src={att.file_url} alt="" style={{ width: 30, height: 36, borderRadius: 6, objectFit: 'cover' }} />
+                    : <div className="fic" aria-hidden="true">{ext}</div>
+                  }
+                  <span style={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13 }}>
+                    {att.file_name}
+                  </span>
+                </a>
                 {canEdit && <button
-                  onClick={e => { e.stopPropagation(); handleDelete(att.id) }}
+                  type="button"
+                  onClick={() => handleDelete(att.id)}
                   aria-label={labels.deleteFileConfirm}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--danger)', padding: 0, display: 'flex' }}
                 >

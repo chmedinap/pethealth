@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
-import { Pencil, Trash2, Bug, AlertTriangle, Clock, CheckCircle2, Check, X } from 'lucide-react'
+import { useEffect, useState, useId } from 'react'
+import { Pencil, Trash2, Bug, AlertTriangle, Clock, CheckCircle2, Check, X, RotateCw } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
 import { useFeedback } from '../context/FeedbackContext'
 import { createParasite, updateParasite, deleteParasite } from '../api'
 import { formatDate, formatMoney, todayISO } from '../utils/format'
 import { PARASITE_KINDS, COMMON_PARASITE_PRODUCTS, parasiteStatus, latestParasiteIds, addMonths } from '../utils/parasites'
+import { boosterDueDate } from '../utils/vaccines'
 
 const EMPTY = { kind: 'internal', product: '', date_given: '', next_due_date: '', cost: '', notes: '' }
 
@@ -18,6 +19,7 @@ function StatusPill({ status, t }) {
 }
 
 function ParasiteForm({ initial, onSave, onCancel, t }) {
+  const fid = useId()
   const tp = t.parasites
   const [form, setForm] = useState(initial)
   const [error, setError] = useState('')
@@ -42,25 +44,25 @@ function ParasiteForm({ initial, onSave, onCancel, t }) {
     <form className="inline-form" onSubmit={submit}>
       <div className="fgrid">
         <div className="field">
-          <label>{tp.kind} <span className="req">*</span></label>
-          <select className="input" value={form.kind} onChange={e => set('kind', e.target.value)}>
+          <label htmlFor={`${fid}-1`}>{tp.kind} <span className="req">*</span></label>
+          <select id={`${fid}-1`} className="input" value={form.kind} onChange={e => set('kind', e.target.value)}>
             {PARASITE_KINDS.map(k => <option key={k} value={k}>{tp.kinds[k]}</option>)}
           </select>
         </div>
         <div className="field">
-          <label>{tp.product} <span className="req">*</span></label>
-          <input className="input" value={form.product} onChange={e => set('product', e.target.value)} list={`parasite-products-${form.kind}`} placeholder={tp.productPlaceholder} />
+          <label htmlFor={`${fid}-2`}>{tp.product} <span className="req">*</span></label>
+          <input id={`${fid}-2`} className="input" value={form.product} onChange={e => set('product', e.target.value)} list={`parasite-products-${form.kind}`} placeholder={tp.productPlaceholder} />
           <datalist id={`parasite-products-${form.kind}`}>
             {COMMON_PARASITE_PRODUCTS[form.kind].map(n => <option key={n} value={n} />)}
           </datalist>
         </div>
         <div className="field">
-          <label>{tp.dateGiven} <span className="req">*</span></label>
-          <input className="input" type="date" value={form.date_given} onChange={e => set('date_given', e.target.value)} />
+          <label htmlFor={`${fid}-3`}>{tp.dateGiven} <span className="req">*</span></label>
+          <input id={`${fid}-3`} className="input" type="date" value={form.date_given} onChange={e => set('date_given', e.target.value)} />
         </div>
         <div className="field">
-          <label>{tp.nextDue}</label>
-          <input className="input" type="date" value={form.next_due_date} min={form.date_given || undefined} onChange={e => set('next_due_date', e.target.value)} />
+          <label htmlFor={`${fid}-4`}>{tp.nextDue}</label>
+          <input id={`${fid}-4`} className="input" type="date" value={form.next_due_date} min={form.date_given || undefined} onChange={e => set('next_due_date', e.target.value)} />
           {form.date_given && (
             <span className="quick-picks">
               {tp.quickNext}
@@ -71,12 +73,12 @@ function ParasiteForm({ initial, onSave, onCancel, t }) {
           )}
         </div>
         <div className="field">
-          <label>{t.common.cost}</label>
-          <input className="input" type="number" min="0" step="0.01" inputMode="decimal" placeholder={t.common.costPlaceholder} value={form.cost} onChange={e => set('cost', e.target.value)} />
+          <label htmlFor={`${fid}-5`}>{t.common.cost}</label>
+          <input id={`${fid}-5`} className="input" type="number" min="0" step="0.01" inputMode="decimal" placeholder={t.common.costPlaceholder} value={form.cost} onChange={e => set('cost', e.target.value)} />
         </div>
         <div className="field">
-          <label>{tp.notes}</label>
-          <input className="input" value={form.notes} onChange={e => set('notes', e.target.value)} />
+          <label htmlFor={`${fid}-6`}>{tp.notes}</label>
+          <input id={`${fid}-6`} className="input" value={form.notes} onChange={e => set('notes', e.target.value)} />
         </div>
       </div>
       {error && <p className="form-error">⚠️ {error}</p>}
@@ -88,17 +90,35 @@ function ParasiteForm({ initial, onSave, onCancel, t }) {
   )
 }
 
-export default function ParasiteList({ pet, parasites, setParasites, canEdit, addRequest = 0 }) {
+export default function ParasiteList({ pet, parasites, setParasites, canEdit, addRequest = 0, booster = null, onBoosterOpened }) {
   const { t, lang } = useLanguage()
   const { user } = useAuth()
   const { askConfirm, toast } = useFeedback()
   const tp = t.parasites
   const [adding, setAdding] = useState(false)
+  const [addInitial, setAddInitial] = useState(null) // null: blank form; otherwise a prefilled booster
+  const [formKey, setFormKey] = useState(0)
+
+  // Booster / next dose: same name and vet, given today, next due keeping the previous interval
+  function startBooster(p) {
+    const today = todayISO()
+    setAddInitial({ ...EMPTY, kind: p.kind, product: p.product, date_given: today, next_due_date: boosterDueDate(p.date_given, p.next_due_date, today) })
+    setFormKey(k => k + 1)
+    setAdding(true)
+    setEditingId(null)
+  }
+
+  // Opened from a dashboard reminder (?booster=<id>)
+  useEffect(() => {
+    if (!booster || !canEdit) return
+    const prev = parasites.find(r => r.id === booster)
+    if (prev) { startBooster(prev); onBoosterOpened?.() }
+  }, [booster, parasites, canEdit])
   const [editingId, setEditingId] = useState(null)
 
   // El botón «Registrar antiparasitario» vive en la cabecera de pestañas (PetProfile)
   useEffect(() => {
-    if (addRequest > 0 && canEdit) { setAdding(true); setEditingId(null) }
+    if (addRequest > 0 && canEdit) { setAddInitial(null); setFormKey(k => k + 1); setAdding(true); setEditingId(null) }
   }, [addRequest, canEdit])
 
   const sorted = [...parasites].sort((a, b) => b.date_given.localeCompare(a.date_given) || b.id - a.id)
@@ -131,7 +151,7 @@ export default function ParasiteList({ pet, parasites, setParasites, canEdit, ad
   return (
     <div className="panel-card">
       {adding && (
-        <ParasiteForm initial={{ ...EMPTY, date_given: todayISO() }} onSave={handleCreate} onCancel={() => setAdding(false)} t={t} />
+        <ParasiteForm key={formKey} initial={addInitial || { ...EMPTY, date_given: todayISO() }} onSave={handleCreate} onCancel={() => setAdding(false)} t={t} />
       )}
 
       {sorted.length === 0 && !adding ? (
@@ -164,6 +184,11 @@ export default function ParasiteList({ pet, parasites, setParasites, canEdit, ad
                   : <span className="status status-muted">{tp.previous}</span>}
                 {canEdit && (
                   <div className="row-actions">
+                    {latest.has(p.id) && ['overdue', 'soon'].includes(parasiteStatus(p)) && (
+                      <button className="btn btn-outline btn-sm" onClick={() => startBooster(p)}>
+                        <RotateCw size={14} aria-hidden="true" /> {tp.boosterBtn}
+                      </button>
+                    )}
                     <button className="icon-sm" onClick={() => { setEditingId(p.id); setAdding(false) }} aria-label={t.checkup.editBtn} title={t.checkup.editBtn}><Pencil size={14} /></button>
                     <button className="icon-sm danger" onClick={() => handleDelete(p)} aria-label={tp.delete} title={tp.delete}><Trash2 size={14} /></button>
                   </div>

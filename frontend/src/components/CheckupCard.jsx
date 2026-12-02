@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ChevronDown, Stethoscope, Pencil, X, Check, Pill, Calendar, Paperclip, Phone } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import {
@@ -108,6 +108,8 @@ export default function CheckupCard({ checkup, index = 0, canEdit = true, onDele
 
   function setField(k, v) { setEditForm(f => ({ ...f, [k]: v })) }
 
+  const bodyId = useId()
+
   const toggle = () => { setOpen(o => !o); if (editing) setEditing(false) }
 
   return (
@@ -118,13 +120,18 @@ export default function CheckupCard({ checkup, index = 0, canEdit = true, onDele
 
       <div className="rec" data-open={open ? '1' : '0'}>
         {/* Header */}
-        <div className="rec-head" onClick={toggle}>
+        <div className="rec-head">
           <div className="rec-ic check">
             <Stethoscope size={20} />
           </div>
           <div className="rec-ttl">
             <div className="r1">
-              <h4>{checkup.reason || t.checkup.noReason}</h4>
+              <h3>
+                {/* The button is the only control; its ::after stretches it over the whole header */}
+                <button type="button" className="rec-toggle" aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
+                  {checkup.reason || t.checkup.noReason}
+                </button>
+              </h3>
               {medications.length > 0 && (
                 <span className="badge badge-neutral">
                   <Pill size={12} /> {medications.length} {medications.length === 1 ? t.checkup.medOne : t.checkup.medMany}
@@ -150,11 +157,11 @@ export default function CheckupCard({ checkup, index = 0, canEdit = true, onDele
               </div>
             )}
           </div>
-          <ChevronDown size={20} className="rec-chev" />
+          <ChevronDown size={20} className="rec-chev" aria-hidden="true" />
         </div>
 
         {/* Body */}
-        <div className="rec-body">
+        <div className="rec-body" id={bodyId} inert={open ? undefined : ''}>
           <div>
             <div className="rec-inner rec-inner-pad">
               {editing ? (
@@ -162,8 +169,8 @@ export default function CheckupCard({ checkup, index = 0, canEdit = true, onDele
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                     <div>
-                      <label style={labelStyle}>{t.addCheckup.vet}</label>
-                      <VetInput className="" style={inputStyle} value={editForm.vet_name} onChange={v => setField('vet_name', v)}
+                      <label style={labelStyle} htmlFor={`${bodyId}-vet`}>{t.addCheckup.vet}</label>
+                      <VetInput id={`${bodyId}-vet`} className="" style={inputStyle} value={editForm.vet_name} onChange={v => setField('vet_name', v)}
                         onPick={v => { if (v.clinic && !editForm.clinic_name.trim()) setField('clinic_name', v.clinic) }} />
                     </div>
                     <LabelInput label={t.addCheckup.clinic} value={editForm.clinic_name} onChange={v => setField('clinic_name', v)} />
@@ -289,14 +296,15 @@ export default function CheckupCard({ checkup, index = 0, canEdit = true, onDele
 const labelStyle = { display: 'block', fontSize: 12, fontWeight: 800, color: 'var(--text-3)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.06em' }
 
 function LabelInput({ label, value, onChange, type = 'text', textarea = false, rows = 2 }) {
+  const id = useId()
   return (
     <div>
-      <label style={labelStyle}>
+      <label style={labelStyle} htmlFor={id}>
         {label}
       </label>
       {textarea
-        ? <textarea style={{ ...inputStyle, resize: 'vertical' }} rows={rows} value={value} onChange={e => onChange(e.target.value)} />
-        : <input style={inputStyle} type={type} value={value} onChange={e => onChange(e.target.value)} />
+        ? <textarea id={id} style={{ ...inputStyle, resize: 'vertical' }} rows={rows} value={value} onChange={e => onChange(e.target.value)} />
+        : <input id={id} style={inputStyle} type={type} value={value} onChange={e => onChange(e.target.value)} />
       }
     </div>
   )

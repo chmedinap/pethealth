@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
-import { Pencil, Trash2, Syringe, AlertTriangle, Clock, CheckCircle2, Check, X } from 'lucide-react'
+import { useEffect, useState, useId } from 'react'
+import { Pencil, Trash2, Syringe, AlertTriangle, Clock, CheckCircle2, Check, X, RotateCw } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { createVaccine, updateVaccine, deleteVaccine } from '../api'
 import { formatDate, formatMoney, todayISO } from '../utils/format'
 import { useAuth } from '../context/AuthContext'
 import VetInput from './VetInput'
-import { vaccineStatus, latestDoseIds, COMMON_VACCINES } from '../utils/vaccines'
+import { vaccineStatus, latestDoseIds, COMMON_VACCINES, boosterDueDate } from '../utils/vaccines'
 import { useFeedback } from '../context/FeedbackContext'
 
 const EMPTY = { name: '', date_given: '', next_due_date: '', vet_name: '', batch_number: '', notes: '', cost: '' }
@@ -19,6 +19,7 @@ function StatusPill({ status, t }) {
 }
 
 function VaccineForm({ initial, species, onSave, onCancel, t }) {
+  const fid = useId()
   const tv = t.vaccines
   const [form, setForm] = useState(initial)
   const [error, setError] = useState('')
@@ -43,35 +44,35 @@ function VaccineForm({ initial, species, onSave, onCancel, t }) {
     <form className="inline-form" onSubmit={submit}>
       <div className="fgrid">
         <div className="field">
-          <label>{tv.name} <span className="req">*</span></label>
-          <input className="input" value={form.name} onChange={e => set('name', e.target.value)} list="vaccine-names" placeholder={tv.namePlaceholder} />
+          <label htmlFor={`${fid}-1`}>{tv.name} <span className="req">*</span></label>
+          <input id={`${fid}-1`} className="input" value={form.name} onChange={e => set('name', e.target.value)} list="vaccine-names" placeholder={tv.namePlaceholder} />
           <datalist id="vaccine-names">
             {(COMMON_VACCINES[species] || []).map(n => <option key={n} value={n} />)}
           </datalist>
         </div>
         <div className="field">
-          <label>{tv.vet}</label>
-          <VetInput value={form.vet_name} onChange={v => set('vet_name', v)} />
+          <label htmlFor={`${fid}-2`}>{tv.vet}</label>
+          <VetInput id={`${fid}-2`} value={form.vet_name} onChange={v => set('vet_name', v)} />
         </div>
         <div className="field">
-          <label>{tv.dateGiven} <span className="req">*</span></label>
-          <input className="input" type="date" value={form.date_given} onChange={e => set('date_given', e.target.value)} />
+          <label htmlFor={`${fid}-3`}>{tv.dateGiven} <span className="req">*</span></label>
+          <input id={`${fid}-3`} className="input" type="date" value={form.date_given} onChange={e => set('date_given', e.target.value)} />
         </div>
         <div className="field">
-          <label>{tv.nextDue}</label>
-          <input className="input" type="date" value={form.next_due_date} min={form.date_given || undefined} onChange={e => set('next_due_date', e.target.value)} />
+          <label htmlFor={`${fid}-4`}>{tv.nextDue}</label>
+          <input id={`${fid}-4`} className="input" type="date" value={form.next_due_date} min={form.date_given || undefined} onChange={e => set('next_due_date', e.target.value)} />
         </div>
         <div className="field">
-          <label>{tv.batch}</label>
-          <input className="input" value={form.batch_number} onChange={e => set('batch_number', e.target.value)} />
+          <label htmlFor={`${fid}-5`}>{tv.batch}</label>
+          <input id={`${fid}-5`} className="input" value={form.batch_number} onChange={e => set('batch_number', e.target.value)} />
         </div>
         <div className="field">
-          <label>{t.common.cost}</label>
-          <input className="input" type="number" min="0" step="0.01" inputMode="decimal" placeholder={t.common.costPlaceholder} value={form.cost} onChange={e => set('cost', e.target.value)} />
+          <label htmlFor={`${fid}-6`}>{t.common.cost}</label>
+          <input id={`${fid}-6`} className="input" type="number" min="0" step="0.01" inputMode="decimal" placeholder={t.common.costPlaceholder} value={form.cost} onChange={e => set('cost', e.target.value)} />
         </div>
         <div className="field">
-          <label>{tv.notes}</label>
-          <input className="input" value={form.notes} onChange={e => set('notes', e.target.value)} />
+          <label htmlFor={`${fid}-7`}>{tv.notes}</label>
+          <input id={`${fid}-7`} className="input" value={form.notes} onChange={e => set('notes', e.target.value)} />
         </div>
       </div>
       {error && <p className="form-error">⚠️ {error}</p>}
@@ -83,17 +84,35 @@ function VaccineForm({ initial, species, onSave, onCancel, t }) {
   )
 }
 
-export default function VaccineList({ pet, vaccines, setVaccines, canEdit, addRequest = 0 }) {
+export default function VaccineList({ pet, vaccines, setVaccines, canEdit, addRequest = 0, booster = null, onBoosterOpened }) {
   const { t, lang } = useLanguage()
   const { askConfirm, toast } = useFeedback()
   const { user } = useAuth()
   const tv = t.vaccines
   const [adding, setAdding] = useState(false)
+  const [addInitial, setAddInitial] = useState(null) // null: blank form; otherwise a prefilled booster
+  const [formKey, setFormKey] = useState(0)
+
+  // Booster / next dose: same name and vet, given today, next due keeping the previous interval
+  function startBooster(v) {
+    const today = todayISO()
+    setAddInitial({ ...EMPTY, name: v.name, vet_name: v.vet_name || '', date_given: today, next_due_date: boosterDueDate(v.date_given, v.next_due_date, today) })
+    setFormKey(k => k + 1)
+    setAdding(true)
+    setEditingId(null)
+  }
+
+  // Opened from a dashboard reminder (?booster=<id>)
+  useEffect(() => {
+    if (!booster || !canEdit) return
+    const prev = vaccines.find(r => r.id === booster)
+    if (prev) { startBooster(prev); onBoosterOpened?.() }
+  }, [booster, vaccines, canEdit])
   const [editingId, setEditingId] = useState(null)
 
   // El botón «Registrar vacuna» vive en la cabecera de pestañas (PetProfile)
   useEffect(() => {
-    if (addRequest > 0 && canEdit) { setAdding(true); setEditingId(null) }
+    if (addRequest > 0 && canEdit) { setAddInitial(null); setFormKey(k => k + 1); setAdding(true); setEditingId(null) }
   }, [addRequest, canEdit])
 
   const sorted = [...vaccines].sort((a, b) => b.date_given.localeCompare(a.date_given) || b.id - a.id)
@@ -126,7 +145,7 @@ export default function VaccineList({ pet, vaccines, setVaccines, canEdit, addRe
   return (
     <div className="panel-card">
       {adding && (
-        <VaccineForm initial={{ ...EMPTY, date_given: todayISO() }} species={pet.species} onSave={handleCreate} onCancel={() => setAdding(false)} t={t} />
+        <VaccineForm key={formKey} initial={addInitial || { ...EMPTY, date_given: todayISO() }} species={pet.species} onSave={handleCreate} onCancel={() => setAdding(false)} t={t} />
       )}
 
       {sorted.length === 0 && !adding ? (
@@ -161,6 +180,11 @@ export default function VaccineList({ pet, vaccines, setVaccines, canEdit, addRe
                   : <span className="status status-muted">{tv.previousDose}</span>}
                 {canEdit && (
                   <div className="row-actions">
+                    {latest.has(v.id) && ['overdue', 'soon'].includes(vaccineStatus(v)) && (
+                      <button className="btn btn-outline btn-sm" onClick={() => startBooster(v)}>
+                        <RotateCw size={14} aria-hidden="true" /> {tv.boosterBtn}
+                      </button>
+                    )}
                     <button className="icon-sm" onClick={() => { setEditingId(v.id); setAdding(false) }} aria-label={t.checkup.editBtn} title={t.checkup.editBtn}><Pencil size={14} /></button>
                     <button className="icon-sm danger" onClick={() => handleDelete(v)} aria-label={tv.delete} title={tv.delete}><Trash2 size={14} /></button>
                   </div>

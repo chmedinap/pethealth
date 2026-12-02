@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, KeyRound, Check, User, ShieldAlert, LogOut, Mail, CalendarDays, Wallet, Copy, ExternalLink, RefreshCw, Trash2 } from 'lucide-react'
 import Navbar from '../components/Navbar'
@@ -16,7 +16,7 @@ function SectionHead({ icon: Icon, title, sub }) {
     <div className="fsection-head">
       <div className="fsection-num"><Icon size={16} /></div>
       <div>
-        <h3 className="t-h3">{title}</h3>
+        <h2 className="t-h3">{title}</h2>
         {sub && <p>{sub}</p>}
       </div>
     </div>
@@ -25,6 +25,7 @@ function SectionHead({ icon: Icon, title, sub }) {
 
 // Preferencias, recordatorios por correo y calendario: secciones que guardan por separado
 function CareSettings({ me, setMe, t, lang }) {
+  const fid = useId()
   const ta = t.account
   const { askConfirm, toast } = useFeedback()
   const { updateUser } = useAuth()
@@ -84,8 +85,8 @@ function CareSettings({ me, setMe, t, lang }) {
         <SectionHead icon={Wallet} title={ta.prefsTitle} sub={ta.prefsSub} />
         <div className="inline-row">
           <div className="field" style={{ minWidth: 160 }}>
-            <label>{ta.currency}</label>
-            <select className="input" value={currency} onChange={e => setCurrency(e.target.value)}>
+            <label htmlFor={`${fid}-1`}>{ta.currency}</label>
+            <select id={`${fid}-1`} className="input" value={currency} onChange={e => setCurrency(e.target.value)}>
               {[...new Set([me.currency, ...CURRENCIES])].map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
@@ -99,8 +100,8 @@ function CareSettings({ me, setMe, t, lang }) {
         <SectionHead icon={Mail} title={ta.notifyTitle} sub={ta.notifySub} />
         {!me.emailEnabled && <p className="notice notice-warning" style={{ margin: '0 0 12px' }}>{ta.notifyDisabled}</p>}
         <div className="field">
-          <label>{ta.email}</label>
-          <input className="input" type="email" autoComplete="email" placeholder={ta.emailPlaceholder} value={email} onChange={e => setEmail(e.target.value)} />
+          <label htmlFor={`${fid}-2`}>{ta.email}</label>
+          <input id={`${fid}-2`} className="input" type="email" autoComplete="email" placeholder={ta.emailPlaceholder} value={email} onChange={e => setEmail(e.target.value)} />
         </div>
         <label className="check-row">
           <input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} disabled={!me.emailEnabled} />
@@ -182,6 +183,7 @@ function DeleteAccount({ t }) {
 }
 
 export default function Account() {
+  const fid = useId()
   const navigate = useNavigate()
   const { t, lang } = useLanguage()
   const { askConfirm } = useFeedback()
@@ -272,21 +274,21 @@ export default function Account() {
           <form className="fsection" onSubmit={handleSubmit}>
             <div className="fsection-head">
               <div className="fsection-num"><KeyRound size={16} /></div>
-              <h3 className="t-h3">{t.account.changePassword}</h3>
+              <h2 className="t-h3">{t.account.changePassword}</h2>
             </div>
             <div className="fgrid">
               <div className="field col-2">
-                <label>{t.account.currentPassword}</label>
-                <input className="input" type="password" autoComplete="current-password" value={form.current} onChange={e => set('current', e.target.value)} />
+                <label htmlFor={`${fid}-3`}>{t.account.currentPassword}</label>
+                <input id={`${fid}-3`} className="input" type="password" autoComplete="current-password" value={form.current} onChange={e => set('current', e.target.value)} />
               </div>
               <div className="field">
-                <label>{t.account.newPassword}</label>
-                <input className="input" type="password" autoComplete="new-password" value={form.next} onChange={e => set('next', e.target.value)} />
+                <label htmlFor={`${fid}-4`}>{t.account.newPassword}</label>
+                <input id={`${fid}-4`} className="input" type="password" autoComplete="new-password" value={form.next} onChange={e => set('next', e.target.value)} />
                 <span className="hint">{t.login.passwordHint}</span>
               </div>
               <div className="field">
-                <label>{t.account.confirmPassword}</label>
-                <input className="input" type="password" autoComplete="new-password" value={form.confirm} onChange={e => set('confirm', e.target.value)} />
+                <label htmlFor={`${fid}-5`}>{t.account.confirmPassword}</label>
+                <input id={`${fid}-5`} className="input" type="password" autoComplete="new-password" value={form.confirm} onChange={e => set('confirm', e.target.value)} />
               </div>
             </div>
 
@@ -313,7 +315,7 @@ export default function Account() {
               <div className="fsection-head">
                 <div className="fsection-num"><LogOut size={16} /></div>
                 <div>
-                  <h3 className="t-h3">{t.account.sessionsTitle}</h3>
+                  <h2 className="t-h3">{t.account.sessionsTitle}</h2>
                   <p>{t.account.sessionsSub}</p>
                 </div>
               </div>

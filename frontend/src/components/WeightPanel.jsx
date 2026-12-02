@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { Trash2, Check, X } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { createWeight, deleteWeight, getPet } from '../api'
@@ -9,6 +9,7 @@ import { useFeedback } from '../context/FeedbackContext'
 const LOCALES = { es: 'es-ES', en: 'en-US' }
 
 export default function WeightPanel({ pet, weights, setWeights, canEdit, onPetUpdate, addRequest = 0 }) {
+  const fid = useId()
   const { t, lang } = useLanguage()
   const { askConfirm, toast } = useFeedback()
   const tw = t.weight
@@ -98,16 +99,16 @@ export default function WeightPanel({ pet, weights, setWeights, canEdit, onPetUp
         <form className="inline-form" style={{ marginTop: latest ? 14 : 0 }} onSubmit={handleAdd}>
           <div className="fgrid-3">
             <div className="field">
-              <label>{tw.date}</label>
-              <input className="input" type="date" max={todayISO()} value={form.measured_on} onChange={e => setForm(f => ({ ...f, measured_on: e.target.value }))} />
+              <label htmlFor={`${fid}-1`}>{tw.date}</label>
+              <input id={`${fid}-1`} className="input" type="date" max={todayISO()} value={form.measured_on} onChange={e => setForm(f => ({ ...f, measured_on: e.target.value }))} />
             </div>
             <div className="field">
-              <label>{tw.weightKg}</label>
-              <input className="input" type="number" step="0.01" min="0" value={form.weight_kg} onChange={e => setForm(f => ({ ...f, weight_kg: e.target.value }))} autoFocus />
+              <label htmlFor={`${fid}-2`}>{tw.weightKg}</label>
+              <input id={`${fid}-2`} className="input" type="number" step="0.01" min="0" value={form.weight_kg} onChange={e => setForm(f => ({ ...f, weight_kg: e.target.value }))} autoFocus />
             </div>
             <div className="field">
-              <label>{tw.notes}</label>
-              <input className="input" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
+              <label htmlFor={`${fid}-3`}>{tw.notes}</label>
+              <input id={`${fid}-3`} className="input" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
             </div>
           </div>
           {error && <p className="form-error">⚠️ {error}</p>}
