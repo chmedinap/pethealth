@@ -8,6 +8,15 @@ export function addDays(iso, days) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+// Next due date for a booster given `today`, keeping the previous dose's interval (given → due).
+// '' when the previous dose has no usable interval: then the user picks the date.
+export function boosterDueDate(prevGiven, prevDue, today) {
+  const day = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? Date.UTC(...iso.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0))) : null
+  const from = day(prevGiven), to = day(prevDue)
+  if (from === null || to === null || to <= from) return ''
+  return addDays(today, Math.round((to - from) / 86400000))
+}
+
 // Estado del refuerzo: 'overdue' | 'soon' | 'ok' | 'none' (sin fecha de refuerzo)
 export function vaccineStatus(vaccine, today = todayISO()) {
   if (!vaccine.next_due_date) return 'none'

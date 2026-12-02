@@ -56,7 +56,9 @@ export default function Navbar() {
 
       <div className="nav-spacer" />
 
-      <button className="icon-btn" onClick={toggleTheme} aria-label="Toggle theme" title="Toggle theme">
+      <button className="icon-btn" onClick={toggleTheme}
+        aria-label={theme === 'dark' ? t.common.themeToLight : t.common.themeToDark}
+        title={theme === 'dark' ? t.common.themeToLight : t.common.themeToDark}>
         {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
       </button>
 

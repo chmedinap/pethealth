@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ChevronDown, FlaskConical, Pencil, X, Check, Paperclip, Calendar, Plus, Trash2, TrendingUp } from 'lucide-react'
+import { useId, useState } from 'react'
+import { ChevronDown, FlaskConical, Pencil, X, Check, Paperclip, Calendar, TrendingUp, AlertTriangle } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import {
   deleteExam, updateExam, uploadExamAttachment,
@@ -8,6 +8,7 @@ import {
 import { formatDate, formatMoney } from '../utils/format'
 import { useAuth } from '../context/AuthContext'
 import Attachments from './Attachments'
+import ExamValuesEditor, { toValueDraft, valuePayload, validateValueDrafts } from './ExamValuesEditor'
 import { normalizeParam } from '../utils/labs'
 import { useFeedback } from '../context/FeedbackContext'
 
@@ -15,30 +16,6 @@ const inputStyle = {
   width: '100%', background: 'var(--surface-3)', border: '1.5px solid var(--border-2)',
   borderRadius: 'var(--r-md)', padding: '10px 14px', fontSize: '14px', color: 'var(--text)',
   fontFamily: 'var(--f-pet)', outline: 'none', boxSizing: 'border-box',
-}
-
-let valueCounter = 0
-
-function toValueDraft(v) {
-  return {
-    key: v.id ? `val-${v.id}` : `new-${++valueCounter}`,
-    id: v.id,
-    parameter_name: v.parameter_name || '',
-    value: v.value ?? '',
-    unit: v.unit || '',
-    reference_range: v.reference_range || '',
-    is_abnormal: !!v.is_abnormal,
-  }
-}
-
-function valuePayload(d) {
-  return {
-    parameter_name: d.parameter_name.trim(),
-    value: String(d.value).trim(),
-    unit: d.unit.trim() || null,
-    reference_range: d.reference_range.trim() || null,
-    is_abnormal: d.is_abnormal ? 1 : 0,
-  }
 }
 
 // Aplica en el backend las diferencias entre los valores originales y los borradores
@@ -62,51 +39,6 @@ async function syncValues(examId, original, drafts) {
   return saved
 }
 
-function ExamValuesEditor({ values, onChange, errors, t }) {
-  const ta = t.addExam
-  function update(key, field, val) {
-    onChange(values.map(v => (v.key === key ? { ...v, [field]: val } : v)))
-  }
-  return (
-    <div>
-      {values.map(v => (
-        <div className="med-row compact" key={v.key}>
-          <div className="field">
-            <label>{ta.colParam}</label>
-            <input className="input" placeholder={ta.paramPlaceholder} value={v.parameter_name} onChange={e => update(v.key, 'parameter_name', e.target.value)} />
-            {errors[v.key]?.parameter_name && <span style={{ fontSize: 12, color: 'var(--danger-ink)', fontWeight: 700 }}>{ta.paramRequired}</span>}
-          </div>
-          <div className="field">
-            <label>{ta.colValue}</label>
-            <input className="input" placeholder={ta.valuePlaceholder} value={v.value} onChange={e => update(v.key, 'value', e.target.value)} />
-            {errors[v.key]?.value && <span style={{ fontSize: 12, color: 'var(--danger-ink)', fontWeight: 700 }}>{ta.paramRequired}</span>}
-          </div>
-          <div className="field">
-            <label>{ta.colUnit}</label>
-            <input className="input" placeholder="mg/dL" value={v.unit} onChange={e => update(v.key, 'unit', e.target.value)} />
-          </div>
-          <button type="button" className="del" onClick={() => onChange(values.filter(x => x.key !== v.key))} title={ta.valueRemove} aria-label={ta.valueRemove}>
-            <Trash2 size={18} />
-          </button>
-          <div className="med-extra" style={{ gridTemplateColumns: '1fr auto', alignItems: 'end' }}>
-            <div className="field">
-              <label>{ta.colRange}</label>
-              <input className="input" placeholder="70–110" value={v.reference_range} onChange={e => update(v.key, 'reference_range', e.target.value)} />
-            </div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: 'var(--danger-ink)', cursor: 'pointer', paddingBottom: 10 }}>
-              <input type="checkbox" checked={v.is_abnormal} onChange={e => update(v.key, 'is_abnormal', e.target.checked)} style={{ width: 16, height: 16, accentColor: 'var(--danger)' }} />
-              {ta.abnormalLabel}
-            </label>
-          </div>
-        </div>
-      ))}
-      <button type="button" className="add-med" onClick={() => onChange([...values, toValueDraft({})])}>
-        <Plus size={18} strokeWidth={2.6} /> {ta.valuesAdd}
-      </button>
-    </div>
-  )
-}
-
 export default function ExamViewer({ exam, index = 0, canEdit = true, paramCounts = {}, onShowTrend, onDelete, onUpdate }) {
   const { t, lang } = useLanguage()
   const { askConfirm, toast } = useFeedback()
@@ -121,6 +53,7 @@ export default function ExamViewer({ exam, index = 0, canEdit = true, paramCount
   const [valueErrors, setValueErrors] = useState({})
 
   const examValues = exam.exam_values || []
+  const abnormalCount = examValues.filter(v => v.is_abnormal).length
 
   function startEditing() {
     setEditForm({ exam_type: exam.exam_type || '', exam_date: exam.exam_date || '', lab_name: exam.lab_name || '', notes: exam.notes || '', cost: exam.cost ?? '' })
@@ -143,13 +76,7 @@ export default function ExamViewer({ exam, index = 0, canEdit = true, paramCount
   }
 
   async function handleSave() {
-    const errs = {}
-    for (const d of valueDrafts) {
-      const e = {}
-      if (!d.parameter_name.trim()) e.parameter_name = true
-      if (!String(d.value).trim()) e.value = true
-      if (Object.keys(e).length) errs[d.key] = e
-    }
+    const errs = validateValueDrafts(valueDrafts)
     setValueErrors(errs)
     if (Object.keys(errs).length) return
     setSaving(true)
@@ -167,6 +94,8 @@ export default function ExamViewer({ exam, index = 0, canEdit = true, paramCount
 
   function setField(k, v) { setEditForm(f => ({ ...f, [k]: v })) }
 
+  const bodyId = useId()
+
   const toggle = () => { setOpen(o => !o); if (editing) setEditing(false) }
 
   return (
@@ -177,13 +106,21 @@ export default function ExamViewer({ exam, index = 0, canEdit = true, paramCount
 
       <div className="rec" data-open={open ? '1' : '0'}>
         {/* Header */}
-        <div className="rec-head" onClick={toggle}>
+        <div className="rec-head">
           <div className="rec-ic exam">
             <FlaskConical size={20} />
           </div>
           <div className="rec-ttl">
             <div className="r1">
-              <h4>{exam.exam_type}</h4>
+              <h3>
+                {/* The button is the only control; its ::after stretches it over the whole header */}
+                <button type="button" className="rec-toggle" aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
+                  {exam.exam_type}
+                </button>
+              </h3>
+              {abnormalCount > 0 && (
+                <span className="status status-overdue"><AlertTriangle size={12} aria-hidden="true" /> {t.timeline.abnormal.replace('{n}', abnormalCount)}</span>
+              )}
               {attachments.length > 0 && (
                 <span className="badge badge-neutral"><Paperclip size={12} /> {attachments.length}</span>
               )}
@@ -195,11 +132,11 @@ export default function ExamViewer({ exam, index = 0, canEdit = true, paramCount
               {exam.cost != null && <><span>·</span><span>{formatMoney(exam.cost, user?.currency, lang)}</span></>}
             </div>
           </div>
-          <ChevronDown size={20} className="rec-chev" />
+          <ChevronDown size={20} className="rec-chev" aria-hidden="true" />
         </div>
 
         {/* Body */}
-        <div className="rec-body">
+        <div className="rec-body" id={bodyId} inert={open ? undefined : ''}>
           <div>
             <div className="rec-inner rec-inner-pad">
               {editing ? (
@@ -312,14 +249,15 @@ export default function ExamViewer({ exam, index = 0, canEdit = true, paramCount
 }
 
 function LabelInput({ label, value, onChange, type = 'text', textarea = false, rows = 2 }) {
+  const id = useId()
   return (
     <div>
-      <label style={{ display: 'block', fontSize: 12, fontWeight: 800, color: 'var(--text-3)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.06em' }}>
+      <label style={{ display: 'block', fontSize: 12, fontWeight: 800, color: 'var(--text-3)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.06em' }} htmlFor={id}>
         {label}
       </label>
       {textarea
-        ? <textarea style={{ ...inputStyle, resize: 'vertical' }} rows={rows} value={value} onChange={e => onChange(e.target.value)} />
-        : <input style={inputStyle} type={type} value={value} onChange={e => onChange(e.target.value)} />
+        ? <textarea id={id} style={{ ...inputStyle, resize: 'vertical' }} rows={rows} value={value} onChange={e => onChange(e.target.value)} />
+        : <input id={id} style={inputStyle} type={type} value={value} onChange={e => onChange(e.target.value)} />
       }
     </div>
   )

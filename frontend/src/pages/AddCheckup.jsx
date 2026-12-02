@@ -7,42 +7,13 @@ import { createCheckup } from '../api'
 import { todayISO } from '../utils/format'
 import MedicationForm, { medicationPayload, validateMedications } from '../components/MedicationForm'
 import VetInput from '../components/VetInput'
-
-function Field({ label, required, hint, span2, error, children }) {
-  return (
-    <div className={`field${span2 ? ' col-2' : ''}`}>
-      <label>
-        {label}
-        {required && <span className="req"> *</span>}
-      </label>
-      {children}
-      {hint && <span className="hint">{hint}</span>}
-      {error && <span style={{ fontSize: 12, color: 'var(--danger-ink)', fontWeight: 700 }}>{error}</span>}
-    </div>
-  )
-}
-
-function FSection({ n, icon: Icon, title, sub, children, delay = 0 }) {
-  return (
-    <div className="fsection" style={{ animationDelay: `${delay}ms` }}>
-      <div className="fsection-head">
-        <div className="fsection-num">{n}</div>
-        <div style={{ flex: 1 }}>
-          <h3 className="t-h3" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
-            <Icon size={18} style={{ color: 'var(--primary-ink)' }} /> {title}
-          </h3>
-          {sub && <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--text-3)', fontWeight: 600 }}>{sub}</p>}
-        </div>
-      </div>
-      {children}
-    </div>
-  )
-}
+import { Field, FSection, usePetName } from '../components/FormParts'
 
 export default function AddCheckup() {
   const { id: petId } = useParams()
   const navigate = useNavigate()
   const { t } = useLanguage()
+  const petName = usePetName(petId)
 
   const [form, setForm] = useState({
     vet_name: '', clinic_name: '', checkup_date: todayISO(),
@@ -100,7 +71,7 @@ export default function AddCheckup() {
               <Stethoscope size={26} />
             </div>
             <div style={{ flex: 1 }}>
-              <h1 className="t-h2" style={{ margin: '0 0 3px' }}>{t.addCheckup.title}</h1>
+              <h1 className="t-h2" style={{ margin: '0 0 3px' }}>{t.addCheckup.title}{petName && ` · ${petName}`}</h1>
               <p>{t.addCheckup.subtitle}</p>
             </div>
           </div>
@@ -166,11 +137,7 @@ export default function AddCheckup() {
             <MedicationForm medications={medications} onChange={setMedications} errors={medErrors} />
           </FSection>
 
-          {errors.submit && (
-            <p style={{ textAlign: 'center', color: 'var(--danger-ink)', fontWeight: 700, fontSize: 14, margin: '8px 0' }}>
-              ⚠️ {errors.submit}
-            </p>
-          )}
+          {errors.submit && <p role="alert" className="form-submit-error">{errors.submit}</p>}
 
           {/* Sticky save bar */}
           <div className="savebar">

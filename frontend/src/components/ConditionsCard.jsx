@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { AlertTriangle, HeartPulse, Plus, X, Check } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { useFeedback } from '../context/FeedbackContext'
@@ -10,6 +10,7 @@ const EMPTY = { kind: 'allergy', name: '', since: '', notes: '' }
 // Alergias y condiciones crónicas: van arriba en el perfil porque son lo
 // primero que necesita saber cualquiera que atienda a la mascota.
 export default function ConditionsCard({ pet, conditions, setConditions, canEdit }) {
+  const fid = useId()
   const { t, lang } = useLanguage()
   const tc = t.conditions
   const { askConfirm, toast } = useFeedback()
@@ -89,24 +90,24 @@ export default function ConditionsCard({ pet, conditions, setConditions, canEdit
         <form className="inline-form" style={{ margin: '10px 0 0' }} onSubmit={submit}>
           <div className="fgrid">
             <div className="field">
-              <label>{t.parasites.kind}</label>
-              <select className="input" value={form.kind} onChange={e => set('kind', e.target.value)}>
+              <label htmlFor={`${fid}-1`}>{t.parasites.kind}</label>
+              <select id={`${fid}-1`} className="input" value={form.kind} onChange={e => set('kind', e.target.value)}>
                 <option value="allergy">{tc.allergy}</option>
                 <option value="chronic">{tc.chronic}</option>
               </select>
             </div>
             <div className="field">
-              <label>{tc.name} <span className="req">*</span></label>
-              <input className="input" autoFocus value={form.name} onChange={e => set('name', e.target.value)}
+              <label htmlFor={`${fid}-2`}>{tc.name} <span className="req">*</span></label>
+              <input id={`${fid}-2`} className="input" autoFocus value={form.name} onChange={e => set('name', e.target.value)}
                 placeholder={form.kind === 'allergy' ? tc.namePlaceholderAllergy : tc.namePlaceholderChronic} />
             </div>
             <div className="field">
-              <label>{tc.since}</label>
-              <input className="input" type="date" value={form.since} onChange={e => set('since', e.target.value)} />
+              <label htmlFor={`${fid}-3`}>{tc.since}</label>
+              <input id={`${fid}-3`} className="input" type="date" value={form.since} onChange={e => set('since', e.target.value)} />
             </div>
             <div className="field">
-              <label>{tc.notes}</label>
-              <input className="input" value={form.notes} onChange={e => set('notes', e.target.value)} />
+              <label htmlFor={`${fid}-4`}>{tc.notes}</label>
+              <input id={`${fid}-4`} className="input" value={form.notes} onChange={e => set('notes', e.target.value)} />
             </div>
           </div>
           {error && <p className="form-error">⚠️ {error}</p>}

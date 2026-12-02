@@ -1,5 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
+import { Field } from './FormParts'
+import { dosesPerDay } from '../utils/medications'
 
 let draftCounter = 0
 
@@ -42,14 +44,12 @@ export function validateMedications(meds, t) {
   return errors
 }
 
-function Field({ label, error, children }) {
-  return (
-    <div className="field">
-      {label && <label>{label}</label>}
-      {children}
-      {error && <span style={{ fontSize: 12, color: 'var(--danger-ink)', fontWeight: 700 }}>{error}</span>}
-    </div>
-  )
+
+// What the app reads from the free-text frequency, shown while typing so a wrong daily target never goes unnoticed
+function freqHint(frequency, tc) {
+  if (!frequency.trim()) return null
+  const n = dosesPerDay(frequency)
+  return n ? (n === 1 ? tc.medTargetOne : tc.medTarget.replace('{n}', n)) : tc.medNoTarget
 }
 
 export default function MedicationForm({ medications, onChange, errors = {}, compact = false }) {
@@ -72,7 +72,7 @@ export default function MedicationForm({ medications, onChange, errors = {}, com
             <Field label={tc.medConc}>
               <input className="input" placeholder={tc.medConcPlaceholder} value={m.concentration} onChange={e => update(m.key, 'concentration', e.target.value)} />
             </Field>
-            <Field label={tc.medFreq} error={err.frequency}>
+            <Field label={tc.medFreq} error={err.frequency} hint={freqHint(m.frequency, tc)}>
               <input className="input" placeholder={tc.medFreqPlaceholder} value={m.frequency} onChange={e => update(m.key, 'frequency', e.target.value)} list="med-freq-options" />
             </Field>
             <button type="button" className="del" onClick={() => onChange(medications.filter(x => x.key !== m.key))} title={tc.medRemove} aria-label={tc.medRemove}>

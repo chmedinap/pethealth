@@ -3,7 +3,7 @@ import { useParams, useNavigate, Navigate, useSearchParams } from 'react-router-
 import {
   ArrowLeft, Pencil, Share2, Cake, Scale, Syringe, Stethoscope, FlaskConical, Plus,
   Users, FileText, LogOut, Camera, ChevronRight, AlertTriangle, CheckCircle2,
-  Bug, Wallet, History, Download,
+  Bug, Wallet, History, Download, StickyNote
 } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import CheckupCard from '../components/CheckupCard'
@@ -149,6 +149,9 @@ export default function PetProfile() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = profileTab(searchParams.get('tab'))
+  // ?booster=<record id>: a dashboard reminder asks to log the next dose of that vaccine/treatment
+  const boosterOf = Number(searchParams.get('booster')) || null
+  const clearBooster = () => setSearchParams(tab === 'checkups' ? {} : { tab }, { replace: true })
   const setTab = next => { setAddRequest(0); setSearchParams(next === 'checkups' ? {} : { tab: next }, { replace: true }) }
 
   const [pet, setPet] = useState(null)
@@ -260,6 +263,30 @@ export default function PetProfile() {
     }
   }
 
+  // Tabs: hooks must stay above the early returns below
+  const tabListRef = useRef(null)
+  useEffect(() => {
+    // Scroll only the tab strip, never the page (scrollIntoView would jump the page to the tabs on load)
+    const list = tabListRef.current
+    const el = list?.querySelector(`#tab-${tab}`)
+    if (!el) return
+    const l = list.getBoundingClientRect(), r = el.getBoundingClientRect()
+    if (r.left < l.left) list.scrollLeft -= l.left - r.left + 24
+    else if (r.right > l.right) list.scrollLeft += r.right - l.right + 24
+    markTabEdges()
+  }, [tab, loading])
+  // Fade the strip's edges only while tabs are hidden on that side (overlay scrollbars give no cue)
+  function markTabEdges() {
+    const l = tabListRef.current
+    if (!l) return
+    l.dataset.moreLeft = l.scrollLeft > 4 ? '1' : '0'
+    l.dataset.moreRight = l.scrollLeft + l.clientWidth < l.scrollWidth - 4 ? '1' : '0'
+  }
+  useEffect(() => {
+    window.addEventListener('resize', markTabEdges)
+    return () => window.removeEventListener('resize', markTabEdges)
+  }, [])
+
   if (loading) return (
     <>
       <Navbar />
@@ -280,10 +307,22 @@ export default function PetProfile() {
   const overdueVaccines = vaccines.filter(v => latestDoseIds(vaccines).has(v.id) && vaccineStatus(v) === 'overdue').length
   const overdueParasites = parasites.filter(p => latestParasiteIds(parasites).has(p.id) && parasiteStatus(p) === 'overdue').length
 
+  // WAI-ARIA tabs: arrows / Home / End move between tabs; the active tab is always scrolled into view
+  function onTabKeyDown(e) {
+    const keys = tabs.map(x => x.k)
+    const i = keys.indexOf(tab)
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: keys.length - 1 }[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    const k = keys[(next + keys.length) % keys.length]
+    setTab(k)
+    tabListRef.current?.querySelector(`#tab-${k}`)?.focus()
+  }
+
   const tabs = [
     { k: 'checkups', icon: Stethoscope, label: t.profile.checkupsTitle, n: checkups.length },
     { k: 'exams', icon: FlaskConical, label: t.profile.examsTitle, n: exams.length },
-    { k: 'vaccines', icon: Syringe, label: t.profile.vaccinesTitle, n: vaccines.length },
+    { k: 'vaccines', icon: Syringe, label: t.profile.vaccinesTitle, n: vaccines.length, alert: overdueVaccines > 0 },
     { k: 'parasites', icon: Bug, label: t.profile.parasitesTitle, n: parasites.length, alert: overdueParasites > 0 },
     { k: 'weight', icon: Scale, label: t.profile.weightTitle, n: weights.length },
     { k: 'expenses', icon: Wallet, label: t.profile.expensesTitle },
@@ -305,15 +344,17 @@ export default function PetProfile() {
 
           <div className="profile-grid">
             {/* ── HERO ── */}
-            <aside className="pet-hero">
-              <div className="card" style={{ overflow: 'hidden', padding: 0 }}>
+            {/* Desktop: both cards stack in the sticky left column. Phone: .pet-side becomes display: contents,
+                so the order is summary (who, vitals, allergies) → records → notes and actions. */}
+            <div className="pet-hero pet-side">
+              <aside className="card pet-summary" aria-label={pet.name} style={{ overflow: 'hidden', padding: 0 }}>
                 <div className="hero-photo">
                   {pet.photo_url ? (
-                    <div style={{ height: 230 }}>
+                    <div className="hero-photo-frame">
                       <img src={pet.photo_url} alt={pet.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </div>
                   ) : (
-                    <div className="photo" style={{ height: 230, borderRadius: 'var(--r-lg) var(--r-lg) 0 0', '--tint': meta.tint }}>
+                    <div className="photo hero-photo-frame" style={{ borderRadius: 'var(--r-lg) var(--r-lg) 0 0', '--tint': meta.tint }}>
                       <span className="ph-emoji" style={{ fontSize: '3.5em' }}>{meta.emoji}</span>
                     </div>
                   )}
@@ -363,10 +404,14 @@ export default function PetProfile() {
                   </div>
 
                   <ConditionsCard pet={pet} conditions={conditions} setConditions={setConditions} canEdit={canEdit} />
+                </div>
+              </aside>
 
+              <div className="card pet-manage" style={{ padding: 0 }}>
+                <div className="pet-hero-body">
                   {pet.notes && (
                     <div style={{ background: 'var(--surface-2)', borderRadius: 'var(--r-md)', padding: '13px 15px', marginBottom: 16 }}>
-                      <div className="t-label muted-3" style={{ marginBottom: 6 }}>📝 {t.profile.notes}</div>
+                      <div className="t-label muted-3" style={{ marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}><StickyNote size={13} aria-hidden="true" /> {t.profile.notes}</div>
                       <p className="t-bodysm muted" style={{ margin: 0 }}>{pet.notes}</p>
                     </div>
                   )}
@@ -391,15 +436,16 @@ export default function PetProfile() {
                   </div>
                 </div>
               </div>
-            </aside>
+            </div>
 
             {/* ── RECORDS ── */}
             <section>
               <div className="records-head">
-                <div className="tabs" role="tablist">
+                <div className="tabs" role="tablist" aria-label={pet.name} ref={tabListRef} onKeyDown={onTabKeyDown} onScroll={markTabEdges}>
                   {tabs.map(({ k, icon: Icon, label, n, alert }) => (
-                    <button key={k} className="tab" role="tab" aria-selected={tab === k} data-on={tab === k ? '1' : '0'} onClick={() => setTab(k)}>
-                      <Icon size={16} />
+                    <button key={k} id={`tab-${k}`} className="tab" role="tab" aria-selected={tab === k} aria-controls="profile-panel"
+                      tabIndex={tab === k ? 0 : -1} data-on={tab === k ? '1' : '0'} onClick={() => setTab(k)}>
+                      <Icon size={16} aria-hidden="true" />
                       {label}
                       {n != null && <span className={`pill-n${alert ? ' is-alert' : ''}`}>{n}</span>}
                     </button>
@@ -413,6 +459,9 @@ export default function PetProfile() {
                   </button>
                 )}
               </div>
+
+              <div role="tabpanel" id="profile-panel" aria-labelledby={`tab-${tab}`}>
+              <h2 className="sr-only">{tabs.find(x => x.k === tab)?.label}</h2>
 
               {tab === 'checkups' && (checkups.length > 0 ? (
                 <div className="timeline">
@@ -463,11 +512,11 @@ export default function PetProfile() {
               ))}
 
               {tab === 'vaccines' && (
-                <VaccineList pet={pet} vaccines={vaccines} setVaccines={setVaccines} canEdit={canEdit} addRequest={addRequest} />
+                <VaccineList pet={pet} vaccines={vaccines} setVaccines={setVaccines} canEdit={canEdit} addRequest={addRequest} booster={boosterOf} onBoosterOpened={clearBooster} />
               )}
 
               {tab === 'parasites' && (
-                <ParasiteList pet={pet} parasites={parasites} setParasites={setParasites} canEdit={canEdit} addRequest={addRequest} />
+                <ParasiteList pet={pet} parasites={parasites} setParasites={setParasites} canEdit={canEdit} addRequest={addRequest} booster={boosterOf} onBoosterOpened={clearBooster} />
               )}
 
               {tab === 'expenses' && (
@@ -481,6 +530,7 @@ export default function PetProfile() {
               {tab === 'weight' && (
                 <WeightPanel pet={pet} weights={weights} setWeights={setWeights} canEdit={canEdit} onPetUpdate={setPet} addRequest={addRequest} />
               )}
+              </div>
             </section>
           </div>
         </div>

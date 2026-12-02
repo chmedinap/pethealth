@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseLabNumber, parseRange, parameterHistory, parameterCounts } from '../labs'
+import { parseLabNumber, parseRange, parameterHistory, parameterCounts, outOfRange } from '../labs'
 
 describe('parseLabNumber', () => {
   it.each([
@@ -34,4 +34,12 @@ describe('parameterHistory', () => {
   it('cuenta en cuántos exámenes aparece cada parámetro', () => {
     expect(parameterCounts(exams)).toEqual({ alt: 2, glucosa: 1 })
   })
+})
+
+describe('outOfRange', () => {
+  it.each([
+    ['98', '70–110', false], ['120', '70-110', true], ['65', '70 - 110', true], ['70', '70–110', false], ['110', '70–110', false],
+    ['1,8', '0,5-1,5', true], ['<0.5', '0-1', false],
+    ['positivo', '0-1', null], ['98', '', null], ['', '70-110', null], ['98', 'negativo', null],
+  ])('value %s, range %s → %s', (value, range, expected) => expect(outOfRange(value, range)).toBe(expected))
 })

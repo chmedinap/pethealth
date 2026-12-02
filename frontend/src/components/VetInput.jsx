@@ -17,7 +17,7 @@ export function useVets() {
 
 // Campo de veterinario con sugerencias del directorio. Al elegir uno conocido
 // se avisa con onPick(vet) para completar la clínica.
-export default function VetInput({ value, onChange, onPick, className = 'input', style, placeholder }) {
+export default function VetInput({ id, value, onChange, onPick, className = 'input', style, placeholder, ...aria }) {
   const vets = useVets()
   const listId = useId()
 
@@ -29,7 +29,7 @@ export default function VetInput({ value, onChange, onPick, className = 'input',
 
   return (
     <>
-      <input className={className} style={style} value={value} placeholder={placeholder} list={listId} onChange={e => handleChange(e.target.value)} autoComplete="off" />
+      <input id={id} {...aria} className={className} style={style} value={value} placeholder={placeholder} list={listId} onChange={e => handleChange(e.target.value)} autoComplete="off" />
       <datalist id={listId}>
         {vets.map(v => <option key={v.id} value={v.name}>{v.clinic || ''}</option>)}
       </datalist>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, Pencil, Trash2, Phone, Mail, MapPin, Stethoscope, History, Check, X } from 'lucide-react'
 import Navbar from '../components/Navbar'
@@ -10,6 +10,7 @@ import { invalidateVetCache } from '../components/VetInput'
 const EMPTY = { name: '', clinic: '', phone: '', email: '', address: '', notes: '' }
 
 function VetForm({ initial, onSave, onCancel, t }) {
+  const fid = useId()
   const tv = t.vets
   const [form, setForm] = useState(initial)
   const [error, setError] = useState('')
@@ -31,8 +32,8 @@ function VetForm({ initial, onSave, onCancel, t }) {
 
   const field = (k, label, props = {}) => (
     <div className={`field${props.wide ? ' col-2' : ''}`}>
-      <label>{label}{k === 'name' && <span className="req"> *</span>}</label>
-      <input className="input" value={form[k]} onChange={e => set(k, e.target.value)} type={props.type || 'text'} placeholder={props.placeholder} autoFocus={k === 'name'} />
+      <label htmlFor={`${fid}-${k}`}>{label}{k === 'name' && <span className="req"> *</span>}</label>
+      <input id={`${fid}-${k}`} className="input" value={form[k]} onChange={e => set(k, e.target.value)} type={props.type || 'text'} placeholder={props.placeholder} autoFocus={k === 'name'} />
     </div>
   )
 
@@ -136,7 +137,7 @@ export default function Vets() {
             ) : vets.length === 0 && !adding ? (
               <div className="section-empty">
                 <span className="se-emoji">🩺</span>
-                <h3 className="t-h3" style={{ margin: '0 0 6px' }}>{tv.emptyTitle}</h3>
+                <h2 className="t-h3" style={{ margin: '0 0 6px' }}>{tv.emptyTitle}</h2>
                 <p className="t-bodysm" style={{ margin: 0 }}>{tv.emptySub}</p>
               </div>
             ) : (

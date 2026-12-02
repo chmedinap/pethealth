@@ -57,7 +57,7 @@ function ReminderRow({ item, t, lang, onOpen, extra }) {
       <button className={`rem-item${item.status === 'overdue' ? ' is-overdue' : ''}`} onClick={() => onOpen(item)}>
         <span className={`rem-ic ${item.type}`}><Icon size={17} /></span>
         <span className="rem-main">
-          <span className="rem-title" style={{ display: 'block' }}>
+          <span className="rem-title">
             {item.pet_name} · {kind ? `${kind}: ${item.title}` : item.title}
           </span>
           <span className="rem-sub">
@@ -84,7 +84,8 @@ export default function RemindersPanel({ data, onDose }) {
 
   if (!data || (data.due.length === 0 && data.medications.length === 0)) return null
 
-  const open = item => navigate(`/pets/${item.pet_id}?tab=${TAB_FOR[item.type]}`)
+  // Vaccines and parasite treatments open their next-dose form, prefilled from this record
+  const open = item => navigate(`/pets/${item.pet_id}?tab=${TAB_FOR[item.type]}${['vaccine', 'parasite'].includes(item.type) ? `&booster=${item.ref_id}` : ''}`)
   const overdue = data.due.filter(d => d.status === 'overdue').length
   const due = expanded ? data.due : data.due.slice(0, MAX_ROWS)
   const hasMore = data.due.length > MAX_ROWS
