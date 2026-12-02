@@ -3,7 +3,7 @@ import { useParams, useNavigate, Navigate, useSearchParams } from 'react-router-
 import {
   ArrowLeft, Pencil, Share2, Cake, Scale, Syringe, Stethoscope, FlaskConical, Plus,
   Users, FileText, LogOut, Camera, ChevronRight, AlertTriangle, CheckCircle2,
-  Bug, Wallet, History, Download, StickyNote
+  Bug, Wallet, History, Download, StickyNote, NotebookPen
 } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import CheckupCard from '../components/CheckupCard'
@@ -16,10 +16,11 @@ import ParasiteList from '../components/ParasiteList'
 import ConditionsCard from '../components/ConditionsCard'
 import ExpensesPanel from '../components/ExpensesPanel'
 import TimelinePanel from '../components/TimelinePanel'
+import ObservationList from '../components/ObservationList'
 import { useLanguage } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
 import {
-  getPet, getPetCheckups, getPetExams, getPetVaccines, getPetWeights, getPetParasites, getPetConditions,
+  getPet, getPetCheckups, getPetExams, getPetVaccines, getPetWeights, getPetParasites, getPetConditions, getPetObservations,
   deletePet, uploadPetPhoto, removePetShare, exportPet,
 } from '../api'
 import { calcAge, copyText, formatDate, todayISO } from '../utils/format'
@@ -161,6 +162,7 @@ export default function PetProfile() {
   const [weights, setWeights] = useState([])
   const [parasites, setParasites] = useState([])
   const [conditions, setConditions] = useState([])
+  const [observations, setObservations] = useState([])
   const [exporting, setExporting] = useState(false)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
@@ -172,8 +174,8 @@ export default function PetProfile() {
   useEffect(() => {
     async function load() {
       try {
-        const [petRes, checkupsRes, examsRes, vaccinesRes, weightsRes, parasitesRes, conditionsRes] = await Promise.all([
-          getPet(id), getPetCheckups(id), getPetExams(id), getPetVaccines(id), getPetWeights(id), getPetParasites(id), getPetConditions(id),
+        const [petRes, checkupsRes, examsRes, vaccinesRes, weightsRes, parasitesRes, conditionsRes, observationsRes] = await Promise.all([
+          getPet(id), getPetCheckups(id), getPetExams(id), getPetVaccines(id), getPetWeights(id), getPetParasites(id), getPetConditions(id), getPetObservations(id),
         ])
         setPet(petRes.data)
         setCheckups(checkupsRes.data)
@@ -182,6 +184,7 @@ export default function PetProfile() {
         setWeights(weightsRes.data)
         setParasites(parasitesRes.data)
         setConditions(conditionsRes.data)
+        setObservations(observationsRes.data)
       } catch (err) {
         if (err.response?.status === 404) setNotFound(true)
       } finally {
@@ -325,10 +328,11 @@ export default function PetProfile() {
     { k: 'vaccines', icon: Syringe, label: t.profile.vaccinesTitle, n: vaccines.length, alert: overdueVaccines > 0 },
     { k: 'parasites', icon: Bug, label: t.profile.parasitesTitle, n: parasites.length, alert: overdueParasites > 0 },
     { k: 'weight', icon: Scale, label: t.profile.weightTitle, n: weights.length },
+    { k: 'observations', icon: NotebookPen, label: t.profile.observationsTitle, n: observations.length },
     { k: 'expenses', icon: Wallet, label: t.profile.expensesTitle },
     { k: 'timeline', icon: History, label: t.profile.timelineTitle },
   ]
-  const newAction = { checkups: t.profile.newCheckup, exams: t.profile.newExam, vaccines: t.vaccines.add, parasites: t.parasites.add, weight: t.weight.add }[tab]
+  const newAction = { checkups: t.profile.newCheckup, exams: t.profile.newExam, vaccines: t.vaccines.add, parasites: t.parasites.add, weight: t.weight.add, observations: t.observations.add }[tab]
   // Consultas y exámenes abren su página; vacunas y peso abren el formulario en línea
   const onNewAction = () => (tab === 'checkups' || tab === 'exams' ? navigate(`/pets/${id}/${tab}/new`) : setAddRequest(n => n + 1))
 
@@ -524,7 +528,11 @@ export default function PetProfile() {
               )}
 
               {tab === 'timeline' && (
-                <TimelinePanel data={{ checkups, exams, vaccines, parasites, weights, conditions }} onOpen={setTab} />
+                <TimelinePanel data={{ checkups, exams, vaccines, parasites, weights, conditions, observations }} onOpen={setTab} />
+              )}
+
+              {tab === 'observations' && (
+                <ObservationList pet={pet} observations={observations} setObservations={setObservations} conditions={conditions} canEdit={canEdit} addRequest={addRequest} />
               )}
 
               {tab === 'weight' && (

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Stethoscope, FlaskConical, Syringe, Bug, Scale, HeartPulse, ChevronRight } from 'lucide-react'
+import { Stethoscope, FlaskConical, Syringe, Bug, Scale, HeartPulse, NotebookPen, ChevronRight } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { formatDate } from '../utils/format'
 import { TIMELINE_TYPES, buildTimeline, groupByYear } from '../utils/timeline'
 
-const ICONS = { checkup: Stethoscope, exam: FlaskConical, vaccine: Syringe, parasite: Bug, weight: Scale, condition: HeartPulse }
+const ICONS = { checkup: Stethoscope, exam: FlaskConical, vaccine: Syringe, parasite: Bug, weight: Scale, condition: HeartPulse, observation: NotebookPen }
 
 // Todo el historial en orden cronológico; cada evento lleva a su pestaña
 export default function TimelinePanel({ data, onOpen }) {
