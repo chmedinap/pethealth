@@ -15,6 +15,8 @@ before(() => {
     CREATE TABLE pets (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, species TEXT CHECK(species IN ('cat', 'dog')) NOT NULL, breed TEXT, birth_date DATE, gender TEXT CHECK(gender IN ('male', 'female')), weight_kg REAL, photo_url TEXT, notes TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE checkups (id INTEGER PRIMARY KEY AUTOINCREMENT, pet_id INTEGER REFERENCES pets(id) ON DELETE CASCADE, vet_name TEXT NOT NULL, clinic_name TEXT, checkup_date DATE NOT NULL, reason TEXT NOT NULL, diagnosis TEXT, observations TEXT, next_visit_date DATE, created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, entity_type TEXT CHECK(entity_type IN ('checkup', 'exam')) NOT NULL, entity_id INTEGER NOT NULL, file_url TEXT NOT NULL, file_name TEXT NOT NULL, file_type TEXT CHECK(file_type IN ('pdf', 'image')) NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
+    -- Every real install has this trigger on attachments (created on each startup)
+    CREATE TRIGGER trg_checkup_attachments AFTER DELETE ON checkups BEGIN DELETE FROM attachments WHERE entity_type = 'checkup' AND entity_id = OLD.id; END;
   `)
   old.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)').run('admin', bcrypt.hashSync('admin123', 4))
   old.prepare("INSERT INTO pets (name, species, weight_kg, created_at) VALUES ('Milo', 'dog', 28.5, '2024-05-01 10:00:00')").run()
@@ -46,6 +48,8 @@ it('migra una base de la versión original sin perder datos', () => {
   db.prepare("INSERT INTO attachments (entity_type, entity_id, file_url, file_name, file_type) VALUES ('observation', ?, '/uploads/attachments/b.jpg', 'b.jpg', 'image')").run(obs)
   db.prepare('DELETE FROM pet_observations WHERE id = ?').run(obs)
   assert.equal(db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity_type = 'observation'").get().c, 0, 'trigger removes the photos of a deleted observation')
+  db.prepare('DELETE FROM checkups WHERE id = 1').run()
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity_type = 'checkup'").get().c, 0, 'checkup trigger recreated after the rebuild')
 
   // Las FK siguen funcionando tras reconstruir la tabla pets
   assert.equal(db.pragma('foreign_keys', { simple: true }), 1)

@@ -270,7 +270,10 @@ const MIGRATIONS = [
     `)
     const sql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'attachments'").get()?.sql || ''
     if (sql.includes("'observation'")) return
+    // Triggers that point at attachments break the rename; they are recreated at startup below
     db.exec(`
+      DROP TRIGGER IF EXISTS trg_checkup_attachments;
+      DROP TRIGGER IF EXISTS trg_exam_attachments;
       CREATE TABLE attachments_new (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         entity_type TEXT CHECK(entity_type IN ('checkup', 'exam', 'observation')) NOT NULL,
