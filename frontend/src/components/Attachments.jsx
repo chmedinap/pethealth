@@ -46,7 +46,7 @@ export default function Attachments({ attachments, setAttachments, upload, label
         {canEdit && attachments.length < MAX_ATTACHMENTS && (
           <>
             <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" style={{ display: 'none' }} onChange={handleUpload} />
-            <button onClick={() => fileInputRef.current?.click()} disabled={uploading} className="btn btn-ghost btn-sm">
+            <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading} className="btn btn-ghost btn-sm">
               <Paperclip size={14} />
               {uploading ? labels.uploading : `+ ${labels.attachBtn}`}
             </button>

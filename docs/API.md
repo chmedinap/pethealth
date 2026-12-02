@@ -27,7 +27,7 @@ Every record belongs to a pet, and each user has one of these roles on a pet:
 | Role | Can |
 |---|---|
 | `owner` | everything, including deleting the pet and managing sharing |
-| `editor` | create, edit and delete records (checkups, exams, vaccines, parasites, conditions, weight, doses, photo, pet details) |
+| `editor` | create, edit and delete records (checkups, exams, vaccines, parasites, conditions, weight, observations, doses, photo, pet details) |
 | `viewer` | read the pet, its history and files; export it |
 
 A record the user can't see returns `404`, so its existence isn't revealed. A change attempted with view-only access returns `403`.
@@ -134,7 +134,7 @@ Each medication includes `dose_count` and `last_dose` (`"YYYY-MM-DD HH:MM"`).
 | PUT | `/api/exam-values/:id` | Update a value |
 | DELETE | `/api/exam-values/:id` | Delete a value |
 | POST | `/api/exams/:id/attachments` | Multipart `file` (image or PDF, max 10 MB, 3 per exam) |
-| DELETE | `/api/attachments/:id` | Delete a checkup or exam attachment |
+| DELETE | `/api/attachments/:id` | Delete a checkup, exam or observation attachment |
 
 ## Vaccines
 
@@ -165,6 +165,20 @@ The most recent treatment of each `kind` sets the next reminder, so switching br
 | GET | `/api/pets/:id/weights` | History, oldest first |
 | POST | `/api/pets/:id/weights` | `{ measured_on, weight_kg, notes }`; the same date updates the existing entry |
 | DELETE | `/api/weights/:id` | Delete an entry |
+
+## Observations
+
+Things the owner notices at home between vet visits.
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/api/pets/:id/observations` | Newest first, with `condition_name`, `condition_kind`, `created_by_username` and `attachments` |
+| POST | `/api/pets/:id/observations` | `{ observed_on, observed_time, text, condition_id }`; `observed_on` (`YYYY-MM-DD`) and `text` (max 5000 characters) are required, `observed_time` is `HH:MM` |
+| PUT | `/api/observations/:id` | Update fields |
+| DELETE | `/api/observations/:id` | Delete with its files |
+| POST | `/api/observations/:id/attachments` | Multipart `file` (image or PDF, max 10 MB, 3 per observation) |
+
+`condition_id` must be one of the pet's allergies or chronic conditions. Deleting that condition keeps the observation and clears the link.
 
 ## Reminders
 
@@ -204,8 +218,8 @@ It contains every overdue item, everything due in the next 365 days and the acti
 `GET /api/pets/:id/export` returns a ZIP:
 
 ```
-pet.json        { format: "pethealth-pet", version: 1, pet, conditions, checkups, exams, vaccines, parasites, weights }
+pet.json        { format: "pethealth-pet", version: 1, pet, conditions, checkups, exams, vaccines, parasites, weights, observations }
 files/…         photo, exam PDFs and attachments, referenced from pet.json
 ```
 
-On import, new IDs are assigned and the links between exams and checkups are preserved. Files are written under new random names, and only if their content really is a PDF or an image. Dose authors aren't kept. If any required data is missing, the import is rolled back completely.
+On import, new IDs are assigned and the links between exams and checkups, and between observations and conditions, are preserved. Exports without `observations` (before 1.4.0) still import. Files are written under new random names, and only if their content really is a PDF or an image. Dose and observation authors aren't kept: imported observations belong to the importing user. If any required data is missing, the import is rolled back completely.

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
-import { getPet, getPetCheckups, getPetExams, getPetVaccines, getPetWeights, getPetParasites, getPetConditions } from '../api'
+import { getPet, getPetCheckups, getPetExams, getPetVaccines, getPetWeights, getPetParasites, getPetConditions, getPetObservations } from '../api'
 import { latestParasiteIds, parasiteStatus } from '../utils/parasites'
 import { calcAge, formatDate, todayISO } from '../utils/format'
 import { speciesLabel } from '../utils/species'
@@ -20,10 +20,10 @@ export default function PetReport() {
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
-    Promise.all([getPet(id), getPetCheckups(id), getPetExams(id), getPetVaccines(id), getPetWeights(id), getPetParasites(id), getPetConditions(id)])
-      .then(([pet, checkups, exams, vaccines, weights, parasites, conditions]) => setData({
+    Promise.all([getPet(id), getPetCheckups(id), getPetExams(id), getPetVaccines(id), getPetWeights(id), getPetParasites(id), getPetConditions(id), getPetObservations(id)])
+      .then(([pet, checkups, exams, vaccines, weights, parasites, conditions, observations]) => setData({
         pet: pet.data, checkups: checkups.data, exams: exams.data, vaccines: vaccines.data, weights: weights.data,
-        parasites: parasites.data, conditions: conditions.data,
+        parasites: parasites.data, conditions: conditions.data, observations: observations.data,
       }))
       .catch(err => { if (err.response?.status === 404) setNotFound(true) })
   }, [id])
@@ -36,7 +36,7 @@ export default function PetReport() {
   if (notFound) return <Navigate to="/" replace />
   if (!data) return <p style={{ textAlign: 'center', paddingTop: 40, color: 'var(--text-3)' }}>{t.common.loading}</p>
 
-  const { pet, checkups, exams, vaccines, weights, parasites, conditions } = data
+  const { pet, checkups, exams, vaccines, weights, parasites, conditions, observations } = data
   const latestParasites = latestParasiteIds(parasites)
   const fd = d => formatDate(d, lang) || '—'
   const latestVaccines = latestDoseIds(vaccines)
@@ -200,6 +200,21 @@ export default function PetReport() {
                     ))}
                   </tbody>
                 </table>
+              )}
+            </div>
+          ))}
+        </section>
+
+        <section>
+          <h2>{tr.observations}</h2>
+          {observations.length === 0 ? <p className="muted">{tr.none}</p> : observations.map(o => (
+            <div className="entry" key={o.id}>
+              <h3>{fd(o.observed_on)}{o.observed_time && ` ${o.observed_time}`}{o.condition_name && ` — ${o.condition_name}`}</h3>
+              <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{o.text}</p>
+              {o.attachments.length > 0 && (
+                <p className="muted" style={{ margin: '2px 0 0' }}>
+                  {o.attachments.length === 1 ? tr.photosOne : tr.photosMany.replace('{n}', o.attachments.length)}
+                </p>
               )}
             </div>
           ))}

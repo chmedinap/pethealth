@@ -83,9 +83,10 @@ function resolveUploadPath(fileUrl) {
   return abs.startsWith(UPLOADS_DIR + path.sep) ? abs : null
 }
 
+// Sync: when the API answers "deleted", the file is already gone (no race with a backup or a test)
 function removeFile(fileUrl) {
   const abs = resolveUploadPath(fileUrl)
-  if (abs) fs.unlink(abs, () => {})
+  if (abs) fs.rmSync(abs, { force: true })
 }
 
 function removeFiles(fileUrls) {

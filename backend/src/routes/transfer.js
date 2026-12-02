@@ -47,7 +47,7 @@ function exportPet(petId) {
       name: pet.name, species: pet.species, breed: pet.breed, birth_date: pet.birth_date,
       gender: pet.gender, weight_kg: pet.weight_kg, notes: pet.notes, photo: ref(pet.photo_url),
     },
-    conditions: db.prepare('SELECT kind, name, since, notes FROM pet_conditions WHERE pet_id = ? ORDER BY id').all(petId),
+    conditions: db.prepare('SELECT id AS ref, kind, name, since, notes FROM pet_conditions WHERE pet_id = ? ORDER BY id').all(petId),
     checkups: db.prepare('SELECT * FROM checkups WHERE pet_id = ? ORDER BY checkup_date, id').all(petId).map(c => ({
       ref: c.id,
       vet_name: c.vet_name, clinic_name: c.clinic_name, checkup_date: c.checkup_date, reason: c.reason,
@@ -67,6 +67,10 @@ function exportPet(petId) {
     vaccines: db.prepare('SELECT name, date_given, next_due_date, vet_name, batch_number, notes, cost FROM vaccines WHERE pet_id = ? ORDER BY date_given, id').all(petId),
     parasites: db.prepare('SELECT kind, product, date_given, next_due_date, cost, notes FROM parasite_treatments WHERE pet_id = ? ORDER BY date_given, id').all(petId),
     weights: db.prepare('SELECT measured_on, weight_kg, notes FROM weight_logs WHERE pet_id = ? ORDER BY measured_on, id').all(petId),
+    observations: db.prepare('SELECT id, observed_on, observed_time, text, condition_id FROM pet_observations WHERE pet_id = ? ORDER BY observed_on, id').all(petId).map(o => ({
+      observed_on: o.observed_on, observed_time: o.observed_time, text: o.text, condition_ref: o.condition_id,
+      attachments: attachmentsOf('observation', o.id),
+    })),
   }
 
   const zip = new AdmZip()
@@ -160,9 +164,11 @@ function importPet(zip, userId) {
         photo_url: saveFile(p.photo, ['image'], 'photos')?.url ?? null,
       })
 
+      const conditionIds = new Map()
       for (const c of list(data.conditions)) {
         if (!CONDITION_KINDS.includes(c?.kind) || !text(c.name)) continue
-        insert('pet_conditions', { pet_id: petId, kind: c.kind, name: text(c.name), since: date(c.since), notes: text(c.notes) })
+        const id = insert('pet_conditions', { pet_id: petId, kind: c.kind, name: text(c.name), since: date(c.since), notes: text(c.notes) })
+        if (c.ref != null) conditionIds.set(c.ref, id)
       }
 
       const checkupIds = new Map()
@@ -236,6 +242,17 @@ function importPet(zip, userId) {
       const byDay = new Map(weights.map(w => [w.measured_on, w]))
       for (const w of byDay.values()) {
         insert('weight_logs', { pet_id: petId, measured_on: w.measured_on, weight_kg: Number(w.weight_kg), notes: text(w.notes) })
+      }
+
+      // Observations (since 1.4.0; older exports simply have none)
+      for (const o of list(data.observations)) {
+        if (!date(o?.observed_on) || !text(o.text)) continue
+        const id = insert('pet_observations', {
+          pet_id: petId, observed_on: o.observed_on, text: text(o.text).slice(0, 5000), created_by: userId,
+          observed_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(o.observed_time || '') ? o.observed_time : null,
+          condition_id: conditionIds.get(o.condition_ref) ?? null,
+        })
+        addAttachments('observation', id, o.attachments)
       }
 
       return petId

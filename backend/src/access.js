@@ -28,10 +28,12 @@ const LOOKUPS = {
   medication: 'SELECT m.*, c.pet_id AS _pet_id FROM medications m JOIN checkups c ON c.id = m.checkup_id WHERE m.id = ?',
   examValue: 'SELECT v.*, e.pet_id AS _pet_id FROM exam_values v JOIN exams e ON e.id = v.exam_id WHERE v.id = ?',
   attachment: `
-    SELECT a.*, COALESCE(c.pet_id, e.pet_id) AS _pet_id FROM attachments a
-    LEFT JOIN checkups c ON a.entity_type = 'checkup' AND c.id = a.entity_id
-    LEFT JOIN exams e    ON a.entity_type = 'exam'    AND e.id = a.entity_id
+    SELECT a.*, COALESCE(c.pet_id, e.pet_id, o.pet_id) AS _pet_id FROM attachments a
+    LEFT JOIN checkups c         ON a.entity_type = 'checkup'     AND c.id = a.entity_id
+    LEFT JOIN exams e            ON a.entity_type = 'exam'        AND e.id = a.entity_id
+    LEFT JOIN pet_observations o ON a.entity_type = 'observation' AND o.id = a.entity_id
     WHERE a.id = ?`,
+  observation: 'SELECT *, pet_id AS _pet_id FROM pet_observations WHERE id = ?',
   vaccine: 'SELECT *, pet_id AS _pet_id FROM vaccines WHERE id = ?',
   weight: 'SELECT *, pet_id AS _pet_id FROM weight_logs WHERE id = ?',
   dose: `
@@ -55,6 +57,7 @@ const NOT_FOUND = {
   dose: 'Dosis no encontrada',
   parasite: 'Tratamiento antiparasitario no encontrado',
   condition: 'Condición no encontrada',
+  observation: 'Observación no encontrada',
 }
 
 // → { row } si el usuario tiene el nivel pedido; { status } en caso contrario.
@@ -92,9 +95,10 @@ function canReadFile(fileUrl, userId) {
     UNION ALL
     SELECT pet_id FROM exams WHERE pdf_url = @url
     UNION ALL
-    SELECT COALESCE(c.pet_id, e.pet_id) FROM attachments a
-      LEFT JOIN checkups c ON a.entity_type = 'checkup' AND c.id = a.entity_id
-      LEFT JOIN exams e    ON a.entity_type = 'exam'    AND e.id = a.entity_id
+    SELECT COALESCE(c.pet_id, e.pet_id, o.pet_id) FROM attachments a
+      LEFT JOIN checkups c         ON a.entity_type = 'checkup'     AND c.id = a.entity_id
+      LEFT JOIN exams e            ON a.entity_type = 'exam'        AND e.id = a.entity_id
+      LEFT JOIN pet_observations o ON a.entity_type = 'observation' AND o.id = a.entity_id
       WHERE a.file_url = @url
     LIMIT 1
   `).get({ url: fileUrl })

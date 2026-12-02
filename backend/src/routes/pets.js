@@ -42,6 +42,10 @@ function petFileUrls(petId) {
     SELECT a.file_url FROM attachments a
       JOIN exams e ON a.entity_type = 'exam' AND e.id = a.entity_id
       WHERE e.pet_id = @petId
+    UNION ALL
+    SELECT a.file_url FROM attachments a
+      JOIN pet_observations o ON a.entity_type = 'observation' AND o.id = a.entity_id
+      WHERE o.pet_id = @petId
   `).all({ petId }).map(r => r.url)
 }
 
@@ -111,7 +115,7 @@ router.put('/:id', requireAccess('pet', 'editor'), (req, res) => {
 // DELETE /api/pets/:id — solo el dueño
 router.delete('/:id', requireAccess('pet', 'owner'), (req, res) => {
   const files = petFileUrls(req.pet.id)
-  // ON DELETE CASCADE borra checkups/exams/vacunas/peso/shares; los triggers borran attachments
+  // ON DELETE CASCADE borra checkups/exams/vacunas/peso/observaciones/shares; los triggers borran attachments
   db.prepare('DELETE FROM pets WHERE id = ?').run(req.pet.id)
   removeFiles(files)
   res.json({ message: 'Mascota eliminada' })

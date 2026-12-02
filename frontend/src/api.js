@@ -124,4 +124,11 @@ export const uploadCheckupAttachment = (id, formData) => api.post(`/checkups/${i
 export const uploadExamAttachment = (id, formData) => api.post(`/exams/${id}/attachments`, formData)
 export const deleteAttachment = (id) => api.delete(`/attachments/${id}`)
 
+// Observations (owner notes between visits)
+export const getPetObservations = (petId) => api.get(`/pets/${petId}/observations`)
+export const createObservation = (petId, data) => api.post(`/pets/${petId}/observations`, data)
+export const updateObservation = (id, data) => api.put(`/observations/${id}`, data)
+export const deleteObservation = (id) => api.delete(`/observations/${id}`)
+export const uploadObservationAttachment = (id, formData) => api.post(`/observations/${id}/attachments`, formData)
+
 export default api

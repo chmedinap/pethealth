@@ -866,6 +866,18 @@ button { font-family: inherit; }
 .rem-ic.exam { background: var(--accent-soft); color: var(--accent-ink); }
 .rem-ic.weight { background: var(--surface-2); color: var(--text-2); }
 .rem-ic.condition { background: var(--danger-soft); color: var(--danger-ink); }
+.rem-ic.observation { background: var(--primary-soft); color: var(--primary-ink); }
+
+/* Owner observations */
+.obs-item { align-items: flex-start; }
+.obs-text { margin: 4px 0 6px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.obs-photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+.obs-thumb { position: relative; width: 64px; height: 64px; border-radius: var(--r-xs); overflow: hidden; background: var(--surface-2); display: grid; place-items: center; }
+.obs-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.obs-thumb .fic { font-size: 11px; font-weight: 800; color: var(--danger-ink); }
+a.obs-thumb:focus-visible { outline: 0; box-shadow: var(--ring); }
+.obs-thumb-x { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--surface); color: var(--text); box-shadow: var(--sh-1); cursor: pointer; }
+.obs-pick { margin-top: 12px; }
 
 /* Dosis del día en el dashboard: el botón queda al lado de la fila */
 .rem-row { display: flex; align-items: center; gap: 8px; }
@@ -936,7 +948,7 @@ button.tline-item { cursor: pointer; }
 button.tline-item:hover, button.tline-item:focus-visible { background: var(--surface-2); outline: none; }
 .tline-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .tline-kind { font-size: 11.5px; font-weight: 800; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
-.tline-title { font-weight: 800; font-size: 14px; }
+.tline-title { font-weight: 800; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .tline-sub { font-size: 12.5px; color: var(--text-2); font-weight: 600; }
 
 /* Veterinarios */

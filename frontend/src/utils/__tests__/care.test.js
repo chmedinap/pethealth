@@ -68,9 +68,11 @@ describe('línea de tiempo', () => {
       exams: [{ id: 1, exam_date: '2025-01-10', exam_type: 'Hemograma', exam_values: [{ is_abnormal: 1 }] }],
       weights: [{ id: 1, measured_on: '2024-12-01', weight_kg: 4 }],
       conditions: [{ id: 1, name: 'Pollo', kind: 'allergy', since: '2023-02-01' }, { id: 2, name: 'Sin fecha', kind: 'chronic', since: null }],
+      observations: [{ id: 1, observed_on: '2025-01-10', text: 'Se rasca', condition_name: 'Pollo' }],
     })
-    expect(events.map(e => e.type)).toEqual(['checkup', 'exam', 'weight', 'condition'])
+    expect(events.map(e => e.type)).toEqual(['checkup', 'exam', 'observation', 'weight', 'condition'])
+    expect(events[2]).toMatchObject({ title: 'Se rasca', sub: 'Pollo', tab: 'observations' })
     expect(events[1].abnormal).toBe(1)
-    expect(groupByYear(events).map(g => [g.year, g.events.length])).toEqual([['2025', 2], ['2024', 1], ['2023', 1]])
+    expect(groupByYear(events).map(g => [g.year, g.events.length])).toEqual([['2025', 3], ['2024', 1], ['2023', 1]])
   })
 })
