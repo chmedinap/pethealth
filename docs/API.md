@@ -16,7 +16,9 @@ JSON REST API under `/api`, used by the web app. Request and response bodies are
 
 The token appears in a response body only for login, registration and requests that came with a Bearer token, never for a request authenticated by the cookie.
 
-Public endpoints (no token): `GET /api/auth/config`, `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/logout` and the calendar feed `GET /api/calendar/:token.ics`.
+Public endpoints (no token): `GET /api/auth/config`, `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/demo` (hosted demo only), `POST /api/auth/logout` and the calendar feed `GET /api/calendar/:token.ics`.
+
+On the hosted demo, `user` also has `demoExpiresAt` (ISO date): the sandbox and its session end then. There, the password, sessions, account deletion, calendar, test email, sharing and ZIP import endpoints return `403` with `code: "DEMO"`, and uploads are limited to 2 MB each and 10 per sandbox.
 
 While an account still has the default password, every endpoint except `/api/users/me`, `/api/users/me/password` and `/api/auth/refresh` returns `403` with `code: "PASSWORD_CHANGE_REQUIRED"`.
 
@@ -45,9 +47,10 @@ A record the user can't see returns `404`, so its existence isn't revealed. A ch
 
 | Method | Route | Description |
 |---|---|---|
-| GET | `/api/auth/config` | Public options: `{ allowRegistration }` |
+| GET | `/api/auth/config` | Public options: `{ allowRegistration, demo }` |
 | POST | `/api/auth/login` | `{ username, password }` → `{ token, user }` |
 | POST | `/api/auth/register` | Same body; only when `ALLOW_REGISTRATION=true` |
+| POST | `/api/auth/demo` | Hosted demo only (`404` anywhere else): creates a throwaway sandbox user with the example pets and signs it in → `201 { token, user }`. Limited to 10 per IP every 15 minutes (`429`) |
 | POST | `/api/auth/refresh` | Renews the session cookie; returns a new token only to Bearer clients |
 | POST | `/api/auth/logout` | Clears the file cookie |
 
