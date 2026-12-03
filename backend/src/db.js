@@ -1,7 +1,7 @@
 const Database = require('better-sqlite3')
 const bcrypt = require('bcryptjs')
 const fs = require('fs')
-const { DATA_DIR, DB_PATH } = require('./config')
+const { DATA_DIR, DB_PATH, DEMO_MODE } = require('./config')
 
 // La imagen corre como el usuario "node" (uid 1000): una carpeta data/ creada por root
 // (versiones anteriores, o Docker al crear un bind mount) no se puede escribir.
@@ -289,6 +289,12 @@ const MIGRATIONS = [
       ALTER TABLE attachments_new RENAME TO attachments;
     `)
   },
+
+  // 7 — hosted demo: sandbox users (DEMO_MODE) are the only ones the sweep may delete
+  () => {
+    if (hasColumn('users', 'is_demo')) return
+    db.exec('ALTER TABLE users ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0')
+  },
 ]
 
 const currentVersion = db.pragma('user_version', { simple: true })
@@ -347,17 +353,26 @@ db.exec(`
   DELETE FROM attachments WHERE entity_type = 'observation' AND entity_id NOT IN (SELECT id FROM pet_observations);
 `)
 
-const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get()
-if (userCount.count === 0) {
-  const passwordHash = bcrypt.hashSync('admin123', 10)
-  db.prepare('INSERT INTO users (username, password_hash, must_change_password) VALUES (?, ?, 1)').run('admin', passwordHash)
-  console.log('⚠️  Usuario por defecto creado: admin / admin123 — se pedirá cambiarla al entrar')
-}
+if (DEMO_MODE) {
+  // Turning the demo on over a real installation would open it to the internet
+  if (db.prepare('SELECT 1 FROM users WHERE is_demo = 0 LIMIT 1').get()) {
+    console.error('❌ DEMO_MODE is only for a dedicated, empty demo server, and this database has real users.')
+    console.error('   Remove DEMO_MODE, or point DATA_DIR to an empty folder.')
+    process.exit(1)
+  }
+} else {
+  const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get()
+  if (userCount.count === 0) {
+    const passwordHash = bcrypt.hashSync('admin123', 10)
+    db.prepare('INSERT INTO users (username, password_hash, must_change_password) VALUES (?, ?, 1)').run('admin', passwordHash)
+    console.log('⚠️  Usuario por defecto creado: admin / admin123 — se pedirá cambiarla al entrar')
+  }
 
-// ── Mascotas de demostración (solo en el primer arranque) ─────────────────────
-if (userCount.count === 0 && process.env.SEED_DEMO !== 'false') {
-  const adminId = db.prepare("SELECT id FROM users WHERE username = 'admin'").get().id
-  require('./seed').seedDemo(db, adminId)
+  // ── Mascotas de demostración (solo en el primer arranque) ───────────────────
+  if (userCount.count === 0 && process.env.SEED_DEMO !== 'false') {
+    const adminId = db.prepare("SELECT id FROM users WHERE username = 'admin'").get().id
+    require('./seed').seedDemo(db, adminId)
+  }
 }
 
 module.exports = db

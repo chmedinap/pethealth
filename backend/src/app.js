@@ -23,6 +23,7 @@ const attachmentsRouter = require('./routes/attachments')
 const { authMiddleware, fileAuthMiddleware } = require('./middleware/auth')
 const { canReadFile } = require('./access')
 const { UploadError, resolveUploadPath } = require('./files')
+const { DEMO_MODE } = require('./config')
 
 const app = express()
 app.disable('x-powered-by')
@@ -36,6 +37,7 @@ app.use((req, res, next) => {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'same-origin',
   })
+  if (DEMO_MODE) res.set('X-Robots-Tag', 'noindex, nofollow') // keep sandboxes out of search engines
   next()
 })
 
