@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const jwt = require('jsonwebtoken')
-const { setupEnv, client, PNG } = require('./helpers')
+const { setupEnv, client, PNG, PDF } = require('./helpers')
 
 // Small cap so eviction is cheap to test; behind a proxy, like the hosted demo
 const dataDir = setupEnv({ DEMO_MODE: 'true', DEMO_MAX_SANDBOXES: '3', TRUST_PROXY: 'true' })
@@ -136,5 +136,37 @@ describe('disabled in the demo', () => {
     assert.equal((await as(token).get(`/api/pets/${pet.id}/shares`)).status, 200)
     assert.equal((await as(token).get(`/api/pets/${pet.id}/export`)).status, 200)
     assert.equal((await as(token).put(`/api/pets/${pet.id}`).send({ name: 'Renamed' })).status, 200)
+  })
+})
+
+describe('uploads in the demo', () => {
+  const pdfExam = (token, petId, pdf = PDF) => as(token).post(`/api/pets/${petId}/exams`)
+    .field('exam_type', 'Blood').field('exam_date', '2026-01-01')
+    .attach('pdf', pdf, { filename: 'r.pdf', contentType: 'application/pdf' })
+
+  it('accepts at most 2 MB per file', async () => {
+    const { token } = await sandbox()
+    const pet = (await as(token).get('/api/pets')).body[0]
+    const big = Buffer.concat([PDF, Buffer.alloc(2 * 1024 * 1024 + 1 - PDF.length)])
+    assert.equal((await pdfExam(token, pet.id, big)).status, 413)
+    assert.equal((await pdfExam(token, pet.id)).status, 201, 'a small file still works')
+  })
+
+  it('accepts at most 10 files per sandbox, and the 11th leaves nothing on disk', async () => {
+    const { token } = await sandbox()
+    const pet = (await as(token).get('/api/pets')).body[0]
+    for (let i = 0; i < 10; i++) assert.equal((await pdfExam(token, pet.id)).status, 201, `file ${i + 1}`)
+
+    const before = fs.readdirSync(path.join(dataDir, 'uploads/pdfs')).length
+    const res = await pdfExam(token, pet.id)
+    assert.equal(res.status, 400)
+    assert.match(res.body.error, /10/)
+    assert.equal(fs.readdirSync(path.join(dataDir, 'uploads/pdfs')).length, before)
+
+    const photo = await as(token).post(`/api/pets/${pet.id}/photo`).attach('photo', PNG, { filename: 'p.png', contentType: 'image/png' })
+    assert.equal(photo.status, 400, 'every kind of upload counts')
+
+    const noFile = await as(token).post(`/api/pets/${pet.id}/exams`).field('exam_type', 'Urine').field('exam_date', '2026-01-02')
+    assert.equal(noFile.status, 201, 'records without a file are not limited')
   })
 })
