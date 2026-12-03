@@ -6,7 +6,9 @@ One container, one SQLite file, no cloud account. Spanish and English interface,
 
 > ⚠️ **Not meant to be exposed to the internet.** PetHealth hasn't been through a security audit or penetration testing. Run it on your home or local network, and use a VPN (WireGuard, Tailscale…) to reach it from outside instead of publishing it. Provided "as is", without warranty.
 
-**Source, issues and full docs:** https://github.com/chmedinap/pethealth
+📖 **Documentation:** https://pethealth.dev<br>
+🧪 **Demo:** https://demo.pethealth.dev (example data, deleted after 12 hours)<br>
+**Source and issues:** https://github.com/chmedinap/pethealth
 
 ![Dashboard](https://raw.githubusercontent.com/chmedinap/pethealth/main/docs/screenshots/dashboard.jpg)
 
