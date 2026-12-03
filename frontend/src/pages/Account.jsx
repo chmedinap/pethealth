@@ -1,6 +1,6 @@
 import { useEffect, useState, useId } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, KeyRound, Check, User, ShieldAlert, LogOut, Mail, CalendarDays, Wallet, Copy, ExternalLink, RefreshCw, Trash2 } from 'lucide-react'
+import { ArrowLeft, KeyRound, Check, User, ShieldAlert, LogOut, Mail, CalendarDays, Wallet, Copy, ExternalLink, RefreshCw, Trash2, Info } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import { useLanguage } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
@@ -24,7 +24,7 @@ function SectionHead({ icon: Icon, title, sub }) {
 }
 
 // Preferencias, recordatorios por correo y calendario: secciones que guardan por separado
-function CareSettings({ me, setMe, t, lang }) {
+function CareSettings({ me, setMe, t, lang, demo }) {
   const fid = useId()
   const ta = t.account
   const { askConfirm, toast } = useFeedback()
@@ -96,6 +96,7 @@ function CareSettings({ me, setMe, t, lang }) {
         </div>
       </div>
 
+      {!demo && <>
       <form className="fsection" onSubmit={saveNotify}>
         <SectionHead icon={Mail} title={ta.notifyTitle} sub={ta.notifySub} />
         {!me.emailEnabled && <p className="notice notice-warning" style={{ margin: '0 0 12px' }}>{ta.notifyDisabled}</p>}
@@ -136,6 +137,7 @@ function CareSettings({ me, setMe, t, lang }) {
           <button className="btn btn-primary btn-sm" onClick={enableCalendar} disabled={busy === 'calendar'}><CalendarDays size={15} /> {ta.calendarEnable}</button>
         )}
       </div>
+      </>}
     </>
   )
 }
@@ -195,6 +197,8 @@ export default function Account() {
   const [revokeMsg, setRevokeMsg] = useState('')
   const { user, login } = useAuth()
   const mustChange = !!user?.mustChangePassword
+  // Hosted demo: no password, nothing that leaves the server, the sandbox deletes itself
+  const demo = !!user?.demoExpiresAt
 
   useEffect(() => {
     getMe().then(res => setMe(res.data)).catch(() => {})
@@ -271,6 +275,17 @@ export default function Account() {
             </div>
           </div>
 
+          {demo && (
+            <div className="notice notice-warning" role="note">
+              <Info size={20} />
+              <div>
+                <strong>{t.demo.accountTitle}</strong>
+                <p>{t.demo.accountBody}</p>
+              </div>
+            </div>
+          )}
+
+          {!demo && (
           <form className="fsection" onSubmit={handleSubmit}>
             <div className="fsection-head">
               <div className="fsection-num"><KeyRound size={16} /></div>
@@ -307,10 +322,11 @@ export default function Account() {
               </button>
             </div>
           </form>
+          )}
 
-          {!mustChange && me && <CareSettings me={me} setMe={setMe} t={t} lang={lang} />}
+          {!mustChange && me && <CareSettings me={me} setMe={setMe} t={t} lang={lang} demo={demo} />}
 
-          {!mustChange && (
+          {!mustChange && !demo && (
             <div className="fsection">
               <div className="fsection-head">
                 <div className="fsection-num"><LogOut size={16} /></div>
@@ -324,7 +340,7 @@ export default function Account() {
             </div>
           )}
 
-          {!mustChange && <DeleteAccount t={t} />}
+          {!mustChange && !demo && <DeleteAccount t={t} />}
         </div>
       </main>
     </>

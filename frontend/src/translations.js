@@ -608,6 +608,17 @@ const translations = {
       submit: 'Registrar examen',
       saveError: 'Error al guardar',
     },
+    demo: {
+      intro: 'Prueba PetHealth con datos de ejemplo. Tendrás tu propia copia privada, que se borra sola.',
+      enter: 'Probar la demo',
+      entering: 'Preparando tu demo...',
+      banner: 'Demo: datos de ejemplo, solo para ti. Se borran el {when}. No subas datos reales.',
+      bannerToday: 'Demo: datos de ejemplo, solo para ti. Se borran a las {when}. No subas datos reales.',
+      install: 'Instala la tuya',
+      accountTitle: 'Estás en la demo',
+      accountBody: 'Contraseña, sesiones, borrar la cuenta, recordatorios por correo y calendario no están disponibles: tu copia no tiene contraseña y se borra sola.',
+      disabled: 'No disponible en la demo.',
+    },
   },
 
   en: {
@@ -1218,6 +1229,17 @@ const translations = {
       valueRemove: 'Remove value',
       submit: 'Save exam',
       saveError: 'Error saving',
+    },
+    demo: {
+      intro: 'Try PetHealth with example data. You get your own private copy, which deletes itself.',
+      enter: 'Try the demo',
+      entering: 'Getting your demo ready...',
+      banner: 'Demo: example data, only for you. Deleted on {when}. Don\'t upload real data.',
+      bannerToday: 'Demo: example data, only for you. Deleted at {when}. Don\'t upload real data.',
+      install: 'Install your own',
+      accountTitle: 'You are in the demo',
+      accountBody: 'Password, sessions, account deletion, email reminders and the calendar are not available: your copy has no password and deletes itself.',
+      disabled: 'Not available in the demo.',
     },
   },
 }

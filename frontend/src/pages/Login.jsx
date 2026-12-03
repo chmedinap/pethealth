@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { Moon, Sun } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useLanguage } from '../context/LanguageContext'
-import { getAuthConfig, loginUser, registerUser } from '../api'
+import { enterDemo, getAuthConfig, loginUser, registerUser } from '../api'
 
 export default function Login() {
   const fid = useId()
@@ -18,11 +18,15 @@ export default function Login() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [allowRegistration, setAllowRegistration] = useState(false)
+  const [demo, setDemo] = useState(false)
   const [mode, setMode] = useState('login')
   const isRegister = mode === 'register'
 
   useEffect(() => {
-    getAuthConfig().then(res => setAllowRegistration(res.data.allowRegistration)).catch(() => {})
+    getAuthConfig().then(res => {
+      setAllowRegistration(res.data.allowRegistration)
+      setDemo(!!res.data.demo)
+    }).catch(() => {})
   }, [])
 
   if (isAuthenticated) return <Navigate to="/" replace />
@@ -43,6 +47,20 @@ export default function Login() {
     } catch (err) {
       setError(err.response?.data?.error || t.common.error500)
     } finally {
+      setLoading(false)
+    }
+  }
+
+  // Hosted demo: no form, one button that creates the visitor's own sandbox
+  async function handleDemo() {
+    setError('')
+    setLoading(true)
+    try {
+      const { data } = await enterDemo()
+      login({ user: data.user })
+      navigate('/')
+    } catch (err) {
+      setError(err.response?.data?.error || t.common.error500)
       setLoading(false)
     }
   }
@@ -109,50 +127,62 @@ export default function Login() {
 
           <div style={{ borderTop: '1px solid var(--border-color)', marginBottom: '1.75rem' }} />
 
-          {/* Fields */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            <div>
-              <label htmlFor={`${fid}-1`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
-                {t.login.username}
-              </label>
-              <input id={`${fid}-1`} className="login-input" type="text" placeholder={t.login.usernamePlaceholder} value={username} onChange={e => setUsername(e.target.value)} onKeyDown={handleKeyDown} autoComplete="username" />
+          {demo ? (
+            <>
+              <p className="login-demo-intro">{t.demo.intro}</p>
+              {error && <p role="alert" className="login-demo-error">⚠️ {error}</p>}
+              <button type="button" className="btn btn-primary login-demo-btn" onClick={handleDemo} disabled={loading}>
+                {loading ? t.demo.entering : t.demo.enter}
+              </button>
+            </>
+          ) : (
+            <>
+            {/* Fields */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div>
+                <label htmlFor={`${fid}-1`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
+                  {t.login.username}
+                </label>
+                <input id={`${fid}-1`} className="login-input" type="text" placeholder={t.login.usernamePlaceholder} value={username} onChange={e => setUsername(e.target.value)} onKeyDown={handleKeyDown} autoComplete="username" />
+              </div>
+              <div>
+                <label htmlFor={`${fid}-2`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
+                  {t.login.password}
+                </label>
+                <input id={`${fid}-2`} className="login-input" type="password" placeholder={t.login.passwordPlaceholder} value={password} onChange={e => setPassword(e.target.value)} onKeyDown={handleKeyDown} autoComplete={isRegister ? 'new-password' : 'current-password'} />
+                {isRegister && (
+                  <p style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t.login.passwordHint}</p>
+                )}
+              </div>
             </div>
-            <div>
-              <label htmlFor={`${fid}-2`} style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
-                {t.login.password}
-              </label>
-              <input id={`${fid}-2`} className="login-input" type="password" placeholder={t.login.passwordPlaceholder} value={password} onChange={e => setPassword(e.target.value)} onKeyDown={handleKeyDown} autoComplete={isRegister ? 'new-password' : 'current-password'} />
-              {isRegister && (
-                <p style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t.login.passwordHint}</p>
-              )}
-            </div>
-          </div>
 
-          {error && (
-            <p style={{ marginTop: '1rem', textAlign: 'center', color: 'var(--color-danger)', fontSize: '0.875rem', fontWeight: 600 }}>
-              ⚠️ {error}
-            </p>
-          )}
+            {error && (
+              <p style={{ marginTop: '1rem', textAlign: 'center', color: 'var(--color-danger)', fontSize: '0.875rem', fontWeight: 600 }}>
+                ⚠️ {error}
+              </p>
+            )}
 
-          <button
-            onClick={handleLogin}
-            disabled={loading}
-            style={{ marginTop: '1.75rem', width: '100%', background: loading ? 'var(--text-muted)' : 'var(--color-primary)', color: 'var(--on-primary)', border: 'none', borderRadius: '12px', padding: '13px', fontSize: '1rem', fontWeight: 700, fontFamily: 'Nunito, sans-serif', cursor: loading ? 'not-allowed' : 'pointer', letterSpacing: '0.02em' }}
-            onMouseEnter={e => { if (!loading) e.currentTarget.style.background = 'var(--color-primary-hover)' }}
-            onMouseLeave={e => { if (!loading) e.currentTarget.style.background = 'var(--color-primary)' }}
-          >
-            {isRegister
-              ? (loading ? t.login.registering : t.login.registerSubmit)
-              : (loading ? t.login.submitting : t.login.submit)}
-          </button>
-
-          {allowRegistration && (
             <button
-              onClick={switchMode}
-              style={{ marginTop: '1rem', width: '100%', background: 'none', border: 'none', color: 'var(--primary-ink)', fontWeight: 700, fontSize: '0.875rem', fontFamily: 'Nunito, sans-serif', cursor: 'pointer' }}
+              onClick={handleLogin}
+              disabled={loading}
+              style={{ marginTop: '1.75rem', width: '100%', background: loading ? 'var(--text-muted)' : 'var(--color-primary)', color: 'var(--on-primary)', border: 'none', borderRadius: '12px', padding: '13px', fontSize: '1rem', fontWeight: 700, fontFamily: 'Nunito, sans-serif', cursor: loading ? 'not-allowed' : 'pointer', letterSpacing: '0.02em' }}
+              onMouseEnter={e => { if (!loading) e.currentTarget.style.background = 'var(--color-primary-hover)' }}
+              onMouseLeave={e => { if (!loading) e.currentTarget.style.background = 'var(--color-primary)' }}
             >
-              {isRegister ? t.login.toLogin : t.login.toRegister}
+              {isRegister
+                ? (loading ? t.login.registering : t.login.registerSubmit)
+                : (loading ? t.login.submitting : t.login.submit)}
             </button>
+
+            {allowRegistration && (
+              <button
+                onClick={switchMode}
+                style={{ marginTop: '1rem', width: '100%', background: 'none', border: 'none', color: 'var(--primary-ink)', fontWeight: 700, fontSize: '0.875rem', fontFamily: 'Nunito, sans-serif', cursor: 'pointer' }}
+              >
+                {isRegister ? t.login.toLogin : t.login.toRegister}
+              </button>
+            )}
+            </>
           )}
         </div>
       </div>

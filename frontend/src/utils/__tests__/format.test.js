@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { calcAge, formatDate, relativeDate, todayISO } from '../format'
+import { calcAge, formatDate, formatDemoEnd, relativeDate, todayISO } from '../format'
 
 const tc = { unknownAge: '?', year: 'año', years: 'años', month: 'mes', months: 'meses', and: 'y' }
 
@@ -48,5 +48,18 @@ describe('todayISO', () => {
   it('usa la fecha local, no UTC', () => {
     vi.useFakeTimers({ now: new Date(2026, 9, 22, 23, 30) })
     expect(todayISO()).toBe('2026-10-22')
+  })
+})
+
+describe('formatDemoEnd', () => {
+  // Run with TZ=America/Bogota (UTC-5), like CI
+  it('shows only the local time when the sandbox ends today', () => {
+    const now = new Date('2026-12-02T15:00:00Z') // 10:00 in Bogotá
+    expect(formatDemoEnd('2026-12-03T02:30:00Z', 'es', now)).toBe('21:30')
+    expect(formatDemoEnd('2026-12-03T02:30:00Z', 'en', now)).toBe('9:30 PM')
+  })
+  it('adds the date when it ends on another day', () => {
+    const now = new Date('2026-12-03T02:00:00Z') // 21:00 in Bogotá
+    expect(formatDemoEnd('2026-12-03T14:00:00Z', 'es', now)).toBe('03/12/2026, 9:00')
   })
 })

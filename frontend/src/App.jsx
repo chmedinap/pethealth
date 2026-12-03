@@ -12,6 +12,7 @@ import AddExam from './pages/AddExam'
 import Account from './pages/Account'
 import PetReport from './pages/PetReport'
 import Vets from './pages/Vets'
+import DemoBanner from './components/DemoBanner'
 
 function PrivateRoute() {
   const { isAuthenticated, sessionReady, user } = useAuth()
@@ -20,7 +21,12 @@ function PrivateRoute() {
   if (!sessionReady) return null
   // La cuenta con contraseña por defecto solo puede usar la página de cuenta
   if (user?.mustChangePassword && location.pathname !== '/account') return <Navigate to="/account" replace />
-  return <Outlet />
+  return (
+    <>
+      {user?.demoExpiresAt && <DemoBanner expiresAt={user.demoExpiresAt} />}
+      <Outlet />
+    </>
+  )
 }
 
 export function AppRoutes() {

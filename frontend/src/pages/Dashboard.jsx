@@ -144,11 +144,14 @@ export default function Dashboard() {
                 </button>
               )}
             </div>
-            <input ref={importRef} type="file" accept=".zip,application/zip" style={{ display: 'none' }} onChange={handleImport} />
-            <button className="btn btn-ghost dash-import" onClick={() => importRef.current?.click()} disabled={importing} title={t.dashboard.importTitle} aria-label={t.dashboard.importTitle}>
-              <Upload size={17} />
-              <span className="label">{importing ? t.dashboard.importing : t.dashboard.importBtn}</span>
-            </button>
+            {/* ZIP import is off in the hosted demo */}
+            {!user?.demoExpiresAt && <>
+              <input ref={importRef} type="file" accept=".zip,application/zip" style={{ display: 'none' }} onChange={handleImport} />
+              <button className="btn btn-ghost dash-import" onClick={() => importRef.current?.click()} disabled={importing} title={t.dashboard.importTitle} aria-label={t.dashboard.importTitle}>
+                <Upload size={17} />
+                <span className="label">{importing ? t.dashboard.importing : t.dashboard.importBtn}</span>
+              </button>
+            </>}
             <button className="btn btn-primary dash-add" onClick={() => navigate('/pets/new')}>
               <Plus size={18} strokeWidth={2.6} />
               {t.dashboard.addBtn}

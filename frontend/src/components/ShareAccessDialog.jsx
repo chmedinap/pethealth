@@ -4,10 +4,12 @@ import { useLanguage } from '../context/LanguageContext'
 import { getPetShares, sharePet, removePetShare } from '../api'
 import Modal from './Modal'
 import { useFeedback } from '../context/FeedbackContext'
+import { useAuth } from '../context/AuthContext'
 
 export default function ShareAccessDialog({ pet, onClose }) {
   const { t } = useLanguage()
   const { askConfirm } = useFeedback()
+  const { user } = useAuth()
   const ts = t.share
   const [shares, setShares] = useState([])
   const [loading, setLoading] = useState(true)
@@ -57,6 +59,8 @@ export default function ShareAccessDialog({ pet, onClose }) {
 
   return (
     <Modal title={ts.title.replace('{name}', pet.name)} subtitle={ts.subtitle} onClose={onClose} closeLabel={t.common.close}>
+      {/* Hosted demo: sharing would reveal other visitors' sandboxes */}
+      {user?.demoExpiresAt ? <p className="notice notice-warning">{t.demo.disabled}</p> : (
       <form className="inline-form" onSubmit={handleAdd}>
         <div className="fgrid" style={{ gridTemplateColumns: '1fr 160px' }}>
           <div className="field">
@@ -81,6 +85,7 @@ export default function ShareAccessDialog({ pet, onClose }) {
           </button>
         </div>
       </form>
+      )}
 
       <h3 className="t-label muted-3" style={{ margin: '4px 0 6px' }}>{ts.peopleWithAccess}</h3>
       {loading ? (

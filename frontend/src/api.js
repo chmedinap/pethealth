@@ -33,6 +33,7 @@ export const registerUser = (data) => api.post('/auth/register', data)
 export const refreshSession = (legacyToken) =>
   api.post('/auth/refresh', null, legacyToken ? { headers: { Authorization: `Bearer ${legacyToken}` } } : undefined)
 export const logoutUser = () => api.post('/auth/logout')
+export const enterDemo = () => api.post('/auth/demo')
 
 // Users
 export const getMe = () => api.get('/users/me')
