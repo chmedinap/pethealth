@@ -170,3 +170,26 @@ describe('uploads in the demo', () => {
     assert.equal(noFile.status, 201, 'records without a file are not limited')
   })
 })
+
+describe('sweep', () => {
+  it('deletes sandboxes older than the TTL with their files, and nothing else', async () => {
+    const { sweepSandboxes } = require('../src/demo')
+    const old = await sandbox()
+    const fresh = await sandbox()
+    const pet = (await as(old.token).get('/api/pets')).body[0]
+    const photo = await as(old.token).post(`/api/pets/${pet.id}/photo`).attach('photo', PNG, { filename: 'p.png', contentType: 'image/png' })
+    const file = path.join(dataDir, photo.body.photo_url)
+
+    db.prepare("UPDATE users SET created_at = datetime('now', '-721 minutes') WHERE id = ?").run(old.user.id)
+    // A non-demo row can't exist in a real demo (startup refuses it), but the sweep must never touch one
+    const realId = db.prepare("INSERT INTO users (username, password_hash, created_at) VALUES ('real', 'x', '2020-01-01 00:00:00')").run().lastInsertRowid
+
+    assert.equal(sweepSandboxes(), 1)
+    assert.equal(db.prepare('SELECT COUNT(*) c FROM users WHERE id = ?').get(old.user.id).c, 0)
+    assert.equal(db.prepare('SELECT COUNT(*) c FROM pets WHERE user_id = ?').get(old.user.id).c, 0)
+    assert.ok(!fs.existsSync(file), 'its files are gone')
+    assert.equal((await as(fresh.token).get('/api/pets')).status, 200, 'a fresh sandbox stays')
+    assert.ok(db.prepare('SELECT 1 FROM users WHERE id = ?').get(realId))
+    db.prepare('DELETE FROM users WHERE id = ?').run(realId)
+  })
+})

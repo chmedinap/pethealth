@@ -13,6 +13,7 @@ app.listen(PORT, () => {
   console.log(`   Trust proxy: ${process.env.TRUST_PROXY === 'true' ? 'activado' : 'desactivado'}`)
   if (config.DEMO_MODE) {
     console.log(`   DEMO MODE: sandboxes expire after ${config.DEMO_TTL_MINUTES} min, max ${config.DEMO_MAX_SANDBOXES}`)
+    require('./demo').startDemoSweep()
   }
   startBackupSchedule()
   startNotifySchedule()

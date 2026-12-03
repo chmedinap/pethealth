@@ -1,7 +1,7 @@
 // Hosted public demo (DEMO_MODE): every visitor gets a sandbox, a throwaway user with the example pets.
 const crypto = require('crypto')
 const db = require('./db')
-const { DEMO_MAX_SANDBOXES } = require('./config')
+const { DEMO_MAX_SANDBOXES, DEMO_TTL_MINUTES } = require('./config')
 const { seedDemo } = require('./seed')
 const { deleteUser } = require('./routes/pets')
 
@@ -46,4 +46,27 @@ function demoGuard(req, res, next) {
   next()
 }
 
-module.exports = { createSandbox, demoGuard }
+// Deletes the sandboxes past their lifetime, with their files. Returns how many.
+function sweepSandboxes() {
+  const expired = db.prepare("SELECT id FROM users WHERE is_demo = 1 AND created_at <= datetime('now', ?)")
+    .all(`-${DEMO_TTL_MINUTES} minutes`)
+  for (const { id } of expired) deleteUser(id)
+  return expired.length
+}
+
+const SWEEP_EVERY_MS = 5 * 60 * 1000
+
+function startDemoSweep() {
+  const run = () => {
+    try {
+      const n = sweepSandboxes()
+      if (n) console.log(`[DEMO] ${n} expired sandbox(es) deleted`)
+    } catch (err) {
+      console.error('[ERROR] demo sweep:', err.message) // keep the timer alive; the next run retries
+    }
+  }
+  run()
+  setInterval(run, SWEEP_EVERY_MS).unref()
+}
+
+module.exports = { createSandbox, demoGuard, sweepSandboxes, startDemoSweep }
