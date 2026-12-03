@@ -49,6 +49,14 @@ function petFileUrls(petId) {
   `).all({ petId }).map(r => r.url)
 }
 
+// Deletes a user and everything they own. ON DELETE CASCADE removes their pets with their whole history,
+// their vets and every share to or from them; their files go here. Used by account deletion and the demo.
+function deleteUser(userId) {
+  const files = db.prepare('SELECT id FROM pets WHERE user_id = ?').all(userId).flatMap(p => petFileUrls(p.id))
+  db.prepare('DELETE FROM users WHERE id = ?').run(userId)
+  removeFiles(files)
+}
+
 // GET /api/pets — propias y compartidas, con el nivel de acceso de cada una
 router.get('/', (req, res) => {
   const pets = db.prepare(`
@@ -176,3 +184,4 @@ router.delete('/:id/shares/:userId', requireAccess('pet', 'viewer'), (req, res) 
 module.exports = router
 module.exports.SPECIES = SPECIES
 module.exports.petFileUrls = petFileUrls
+module.exports.deleteUser = deleteUser

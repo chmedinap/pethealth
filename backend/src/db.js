@@ -371,7 +371,9 @@ if (DEMO_MODE) {
   // ── Mascotas de demostración (solo en el primer arranque) ───────────────────
   if (userCount.count === 0 && process.env.SEED_DEMO !== 'false') {
     const adminId = db.prepare("SELECT id FROM users WHERE username = 'admin'").get().id
-    require('./seed').seedDemo(db, adminId)
+    const { seedDemo, DEMO_PET_NAMES } = require('./seed')
+    seedDemo(db, adminId)
+    console.log(`🐾 Mascotas de demostración creadas: ${DEMO_PET_NAMES.join(', ')}`)
   }
 }
 

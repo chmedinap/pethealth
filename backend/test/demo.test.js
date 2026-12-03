@@ -1,0 +1,104 @@
+const { describe, it } = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const jwt = require('jsonwebtoken')
+const { setupEnv, client, PNG } = require('./helpers')
+
+// Small cap so eviction is cheap to test; behind a proxy, like the hosted demo
+const dataDir = setupEnv({ DEMO_MODE: 'true', DEMO_MAX_SANDBOXES: '3', TRUST_PROXY: 'true' })
+const db = require('../src/db')
+const app = require('../src/app')
+const { request, as } = client(app)
+
+const TTL_MS = 720 * 60 * 1000
+let ipCounter = 0
+// Each call comes from a new IP unless one is given, so the rate limit only matters where tested
+const enter = (ip = `10.0.0.${++ipCounter}`) => request().post('/api/auth/demo').set('X-Forwarded-For', ip)
+
+async function sandbox() {
+  const res = await enter()
+  assert.equal(res.status, 201, JSON.stringify(res.body))
+  return res.body
+}
+
+describe('POST /api/auth/demo', () => {
+  it('creates a sandbox user with the 4 example pets and signs it in', async () => {
+    const before = Date.now()
+    const res = await enter()
+    assert.equal(res.status, 201)
+    assert.match(res.body.user.username, /^demo-[0-9a-f]{12}$/)
+    assert.equal(res.body.user.mustChangePassword, false)
+
+    const expires = Date.parse(res.body.user.demoExpiresAt)
+    assert.ok(Math.abs(expires - (before + TTL_MS)) < 5000, 'expires 12 h after creation')
+
+    // Browser session: cookie lasts as long as the sandbox, not 7 days
+    const cookie = res.headers['set-cookie'].find(c => c.startsWith('ph_session='))
+    const maxAge = Number(cookie.match(/Max-Age=(\d+)/)[1])
+    assert.ok(Math.abs(maxAge - TTL_MS / 1000) < 5, `Max-Age ${maxAge}`)
+    assert.ok(jwt.decode(res.body.token).exp * 1000 <= expires + 1000, 'token expires with the sandbox')
+
+    const pets = await as(res.body.token).get('/api/pets')
+    assert.equal(pets.body.length, 4)
+    const user = db.prepare('SELECT is_demo FROM users WHERE id = ?').get(res.body.user.id)
+    assert.equal(user.is_demo, 1)
+  })
+
+  it('refreshing the session never extends it past the sandbox', async () => {
+    const { token, user } = await sandbox()
+    const res = await as(token).post('/api/auth/refresh')
+    assert.equal(res.status, 200)
+    assert.ok(jwt.decode(res.body.token).exp * 1000 <= Date.parse(user.demoExpiresAt) + 1000)
+    assert.equal(res.body.user.demoExpiresAt, user.demoExpiresAt)
+  })
+
+  it('a sandbox can never sign in with a password', async () => {
+    const { user } = await sandbox()
+    for (const password of ['', 'password123', '!demo']) {
+      const res = await request().post('/api/auth/login').send({ username: user.username, password })
+      assert.ok([400, 401].includes(res.status), `${JSON.stringify(password)} → ${res.status}`)
+    }
+  })
+
+  it('two sandboxes cannot see each other', async () => {
+    const a = await sandbox()
+    const b = await sandbox()
+    const aPet = (await as(a.token).get('/api/pets')).body[0]
+    const photo = await as(a.token).post(`/api/pets/${aPet.id}/photo`).attach('photo', PNG, { filename: 'p.png', contentType: 'image/png' })
+    assert.equal(photo.status, 200)
+
+    const bPets = (await as(b.token).get('/api/pets')).body
+    assert.ok(!bPets.some(p => p.id === aPet.id))
+    assert.equal((await as(b.token).get(`/api/pets/${aPet.id}`)).status, 404)
+    assert.equal((await as(b.token).get(photo.body.photo_url)).status, 404)
+  })
+
+  it('when full, deletes the oldest sandbox with its files', async () => {
+    const first = await sandbox()
+    const pet = (await as(first.token).get('/api/pets')).body[0]
+    const photo = await as(first.token).post(`/api/pets/${pet.id}/photo`).attach('photo', PNG, { filename: 'p.png', contentType: 'image/png' })
+    const file = path.join(dataDir, photo.body.photo_url)
+    assert.ok(fs.existsSync(file))
+
+    // Fill up to the cap (3) and one more: `first` and every older one go
+    for (let i = 0; i < 3; i++) await sandbox()
+    assert.equal(db.prepare('SELECT COUNT(*) c FROM users WHERE is_demo = 1').get().c, 3)
+    assert.equal((await as(first.token).get('/api/pets')).status, 401)
+    assert.ok(!fs.existsSync(file), 'its photo is deleted too')
+  })
+
+  it('limits new sandboxes per IP (the real one, behind the proxy)', async () => {
+    for (let i = 0; i < 10; i++) assert.equal((await enter('203.0.113.7')).status, 201)
+    const blocked = await enter('203.0.113.7')
+    assert.equal(blocked.status, 429)
+    assert.ok(blocked.body.error)
+    assert.equal((await enter('203.0.113.8')).status, 201, 'another visitor is not affected')
+  })
+})
+
+it('GET /api/auth/config tells the UI it is the demo', async () => {
+  const res = await request().get('/api/auth/config')
+  assert.equal(res.body.demo, true)
+  assert.equal(res.body.allowRegistration, false)
+})

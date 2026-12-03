@@ -21,7 +21,7 @@ function verifyToken(token) {
   try {
     const payload = jwt.verify(token, JWT_SECRET)
     const user = db.prepare(
-      'SELECT id, username, must_change_password, token_version FROM users WHERE id = ?'
+      'SELECT id, username, must_change_password, token_version, is_demo, created_at FROM users WHERE id = ?'
     ).get(payload.id)
     // Usuario eliminado, o token emitido antes de revocar las sesiones
     if (!user || (payload.tv || 0) !== user.token_version) return null

@@ -6,8 +6,7 @@ const { emailEnabled, sendDigest } = require('../notify')
 const { isISODate, EMAIL_RE } = require('../validate')
 const { MIN_PASSWORD, BCRYPT_COST } = require('./auth')
 const { issueSession, clearSession, publicUser } = require('../session')
-const { petFileUrls } = require('./pets')
-const { removeFiles } = require('../files')
+const { deleteUser } = require('./pets')
 
 const router = express.Router()
 
@@ -129,8 +128,7 @@ router.post('/me/sessions/revoke', (req, res) => {
 })
 
 // DELETE /api/users/me { password } — deletes the account and everything it owns.
-// ON DELETE CASCADE removes the user's pets with their whole history, their vets and every
-// share to or from them; doses they logged on other people's pets stay, with no author.
+// See deleteUser; doses they logged on other people's pets stay, with no author.
 // Automatic backups in data/backups keep the data until they rotate out (BACKUP_KEEP).
 router.delete('/me', async (req, res, next) => {
   try {
@@ -138,9 +136,7 @@ router.delete('/me', async (req, res, next) => {
     if (!await bcrypt.compare(String(req.body?.password || ''), user.password_hash)) {
       return res.status(400).json({ error: 'La contraseña es incorrecta' })
     }
-    const files = db.prepare('SELECT id FROM pets WHERE user_id = ?').all(user.id).flatMap(p => petFileUrls(p.id))
-    db.prepare('DELETE FROM users WHERE id = ?').run(user.id)
-    removeFiles(files)
+    deleteUser(user.id)
     clearSession(res)
     res.json({ message: 'Cuenta eliminada' })
   } catch (err) {
