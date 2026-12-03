@@ -9,7 +9,8 @@
 
 One Docker container, one SQLite file, no cloud account. Spanish and English interface, light and dark mode, works on your phone. Free and open source under the [MIT license](LICENSE).
 
-**📖 Documentation: [pethealth.dev](https://pethealth.dev)**
+**📖 Documentation: [pethealth.dev](https://pethealth.dev)**<br>
+**🧪 Demo: [demo.pethealth.dev](https://demo.pethealth.dev)** (example data, deleted after 12 hours)
 
 > [!WARNING]
 > **Not meant to be exposed to the internet.** PetHealth hasn't been through a security audit or penetration testing. Run it on your home or local network, and if you need it away from home, reach it through a VPN such as [WireGuard](https://www.wireguard.com/) or [Tailscale](https://tailscale.com/) instead of publishing it. It's provided "as is", without warranty. See the [license](LICENSE).
