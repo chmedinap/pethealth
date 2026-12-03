@@ -46,6 +46,7 @@ describe('security headers', () => {
       assert.equal(res.headers['x-frame-options'], 'DENY')
       assert.equal(res.headers['x-content-type-options'], 'nosniff')
       assert.equal(res.headers['x-powered-by'], undefined)
+      assert.equal(res.headers['x-robots-tag'], undefined, 'noindex is only for the hosted demo')
     })
   }
 })

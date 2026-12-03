@@ -115,3 +115,17 @@ describe('API routes require a session', () => {
     assert.equal((await request().get(`/api/calendar/${'0'.repeat(48)}.ics`)).status, 404)
   })
 })
+
+describe('without DEMO_MODE', () => {
+  it('has no demo endpoint and says so in the config', async () => {
+    assert.equal((await request().post('/api/auth/demo')).status, 404)
+    assert.equal((await request().get('/api/auth/config')).body.demo, false)
+  })
+
+  it('normal sessions keep their 7 days and no demo expiry', async () => {
+    await register('noemi')
+    const res = await request().post('/api/auth/login').send({ username: 'noemi', password: 'password123' })
+    assert.equal(res.body.user.demoExpiresAt, undefined)
+    assert.match(res.headers['set-cookie'].join(';'), /Max-Age=604800/)
+  })
+})

@@ -2,7 +2,7 @@ const crypto = require('crypto')
 const fs = require('fs')
 const path = require('path')
 const multer = require('multer')
-const { UPLOADS_DIR } = require('./config')
+const { UPLOADS_DIR, DEMO_MODE } = require('./config')
 
 const IMAGE_TYPES = {
   'image/jpeg': '.jpg',
@@ -13,6 +13,9 @@ const IMAGE_TYPES = {
 const PDF_TYPES = { 'application/pdf': '.pdf' }
 
 const MB = 1024 * 1024
+// Hosted demo: small files, and a cap per sandbox so it can't be used as free storage
+const DEMO_MAX_MB = 2
+const DEMO_MAX_FILES = 10
 
 for (const dir of ['photos', 'pdfs', 'attachments']) {
   fs.mkdirSync(path.join(UPLOADS_DIR, dir), { recursive: true })
@@ -48,6 +51,19 @@ function checkContent(types) {
   }
 }
 
+// Demo only, after multer: counted when a file actually arrived (exams are multipart with or without one).
+// On refusal the global error handler deletes the file.
+// shortcut: replacing a pet photo also counts as a new file, fine for a demo.
+function demoFileQuota(req, res, next) {
+  if (!DEMO_MODE || !req.file) return next()
+  const { petFileUrls } = require('./routes/pets') // required here: routes/pets requires this module
+  const db = require('./db')
+  const count = db.prepare('SELECT id FROM pets WHERE user_id = ?').all(req.user.id)
+    .reduce((n, p) => n + petFileUrls(p.id).length, 0)
+  if (count >= DEMO_MAX_FILES) return next(new UploadError(`Límite de la demo: ${DEMO_MAX_FILES} archivos`))
+  next()
+}
+
 // Crea un middleware de multer que guarda en uploads/<subdir> con nombre aleatorio.
 // La extensión sale del mimetype validado, nunca del nombre original del archivo.
 function createUploader({ subdir, types, maxMb }) {
@@ -58,14 +74,14 @@ function createUploader({ subdir, types, maxMb }) {
         cb(null, `${crypto.randomBytes(16).toString('hex')}${types[file.mimetype]}`)
       },
     }),
-    limits: { fileSize: maxMb * MB, files: 1 },
+    limits: { fileSize: (DEMO_MODE ? Math.min(maxMb, DEMO_MAX_MB) : maxMb) * MB, files: 1 },
     fileFilter: (req, file, cb) => {
       if (types[file.mimetype]) return cb(null, true)
       cb(new UploadError('Tipo de archivo no permitido'))
     },
   })
   // Same call shape as multer (uploader.single('field')), plus the content check
-  return { single: field => [upload.single(field), checkContent(types)] }
+  return { single: field => [upload.single(field), checkContent(types), demoFileQuota] }
 }
 
 const uploadPhoto = createUploader({ subdir: 'photos', types: IMAGE_TYPES, maxMb: 5 })

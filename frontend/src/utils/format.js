@@ -16,6 +16,15 @@ export function formatDate(dateStr, lang = 'es') {
   return date.toLocaleDateString(LOCALES[lang] || LOCALES.es, { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+// When a demo sandbox ends, in the browser's time zone: "21:30", or with the date if it is another day
+export function formatDemoEnd(iso, lang = 'es', now = new Date()) {
+  const end = new Date(iso)
+  const locale = LOCALES[lang] || LOCALES.es
+  const time = { hour: 'numeric', minute: '2-digit' }
+  if (end.toDateString() === now.toDateString()) return end.toLocaleTimeString(locale, time)
+  return end.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', ...time })
+}
+
 export function relativeDate(dateStr, lang = 'es') {
   const date = parseDate(dateStr)
   if (!date) return null

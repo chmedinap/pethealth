@@ -2,9 +2,10 @@ const express = require('express')
 const bcrypt = require('bcryptjs')
 const rateLimit = require('express-rate-limit')
 const db = require('../db')
-const { ALLOW_REGISTRATION, LOGIN_RATE_LIMIT } = require('../config')
+const { ALLOW_REGISTRATION, LOGIN_RATE_LIMIT, DEMO_MODE } = require('../config')
 const { authMiddleware } = require('../middleware/auth')
 const { issueSession, clearSession } = require('../session')
+const { createSandbox } = require('../demo')
 
 const router = express.Router()
 
@@ -29,7 +30,28 @@ const authLimiter = rateLimit({
 
 // GET /api/auth/config — opciones públicas que necesita la pantalla de login
 router.get('/config', (req, res) => {
-  res.json({ allowRegistration: ALLOW_REGISTRATION })
+  res.json({ allowRegistration: ALLOW_REGISTRATION, demo: DEMO_MODE })
+})
+
+// New demo sandboxes per IP: every request counts, not only failures.
+// Behind a proxy it needs TRUST_PROXY=true to see the visitor's IP.
+const demoLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Demasiadas demos desde esta conexión. Espera unos minutos.' },
+})
+
+// POST /api/auth/demo — hosted demo only: creates a sandbox and signs the visitor in
+router.post('/demo', (req, res, next) => {
+  if (!DEMO_MODE) return res.status(404).json({ error: 'Ruta no encontrada' })
+  next()
+}, demoLimiter, (req, res) => {
+  const user = createSandbox()
+  // One line per visitor: the only usage count the demo keeps
+  if (process.env.NODE_ENV !== 'test') console.log(`[DEMO] sandbox ${user.username} created`)
+  res.status(201).json(issueSession(req, res, user))
 })
 
 router.post('/login', authLimiter, async (req, res, next) => {

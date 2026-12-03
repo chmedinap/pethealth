@@ -28,7 +28,10 @@ before(() => {
 it('migra una base de la versión original sin perder datos', () => {
   const db = require('../src/db')
 
-  assert.equal(db.pragma('user_version', { simple: true }), 6)
+  assert.equal(db.pragma('user_version', { simple: true }), 7)
+
+  // Migration 7: demo flag, existing users are real users
+  assert.equal(db.prepare("SELECT is_demo FROM users WHERE username = 'admin'").get().is_demo, 0)
 
   const pet = db.prepare('SELECT * FROM pets').get()
   assert.equal(pet.user_id, 1, 'la mascota se asigna al primer usuario')

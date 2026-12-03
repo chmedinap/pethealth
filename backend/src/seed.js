@@ -231,8 +231,6 @@ function seedDemo(db, userId) {
     }
     for (const v of VETS) insertVet.run(userId, ...v)
   })()
-
-  console.log(`🐾 Mascotas de demostración creadas: ${PETS.map(p => p.pet.name).join(', ')}`)
 }
 
 module.exports = { seedDemo, DEMO_PET_NAMES: PETS.map(p => p.pet.name) }

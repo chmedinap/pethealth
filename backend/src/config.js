@@ -27,7 +27,13 @@ if (process.env.NODE_ENV === 'production' && (JWT_SECRET.length < 32 || PUBLISHE
   process.exit(1)
 }
 
-module.exports = {
+// Hosted public demo only: every visitor gets a throwaway sandbox user (see SPEC-demo.md)
+const DEMO_MODE = process.env.DEMO_MODE === 'true'
+
+const config = {
+  DEMO_MODE,
+  DEMO_TTL_MINUTES: intEnv('DEMO_TTL_MINUTES', 720),
+  DEMO_MAX_SANDBOXES: intEnv('DEMO_MAX_SANDBOXES', 50),
   DATA_DIR,
   UPLOADS_DIR,
   DB_PATH: path.join(DATA_DIR, 'pethealth.db'),
@@ -55,3 +61,12 @@ module.exports = {
   // URL pública de la app, para los enlaces de los correos (opcional)
   APP_URL: (process.env.APP_URL || '').replace(/\/+$/, ''),
 }
+
+// The demo is public and its data is throwaway: no sign-ups, no backups, no email, whatever the env says
+if (DEMO_MODE) {
+  config.ALLOW_REGISTRATION = false
+  config.BACKUP_INTERVAL_HOURS = 0
+  config.SMTP.host = ''
+}
+
+module.exports = config
