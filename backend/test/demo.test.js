@@ -102,3 +102,39 @@ it('GET /api/auth/config tells the UI it is the demo', async () => {
   assert.equal(res.body.demo, true)
   assert.equal(res.body.allowRegistration, false)
 })
+
+describe('disabled in the demo', () => {
+  const BLOCKED = [
+    ['put', '/api/users/me/password'],
+    ['post', '/api/users/me/sessions/revoke'],
+    ['delete', '/api/users/me'],
+    ['post', '/api/users/me/calendar-token'],
+    ['delete', '/api/users/me/calendar-token'],
+    ['post', '/api/users/me/test-email'],
+    ['post', '/api/pets/:id/shares'],
+    ['post', '/api/pets/import'],
+  ]
+
+  it('answers 403 DEMO, including case and trailing-slash variants Express would route', async () => {
+    const { token } = await sandbox()
+    const pet = (await as(token).get('/api/pets')).body[0]
+    for (const [method, url] of BLOCKED) {
+      for (const variant of [url, url.toUpperCase().replace('/API/', '/api/') + '/']) {
+        const res = await as(token)[method](variant.replace(/:id/i, pet.id)).send({ password: 'x', username: 'x', role: 'viewer' })
+        assert.equal(res.status, 403, `${method} ${variant}`)
+        assert.equal(res.body.code, 'DEMO', `${method} ${variant}`)
+      }
+    }
+    assert.equal((await as(token).get('/api/pets')).body.length, 4, 'nothing was deleted')
+  })
+
+  it('keeps everything else working', async () => {
+    const { token } = await sandbox()
+    const pet = (await as(token).get('/api/pets')).body[0]
+    assert.equal((await as(token).get('/api/users/me')).status, 200)
+    assert.equal((await as(token).put('/api/users/me').send({ lang: 'en' })).status, 200)
+    assert.equal((await as(token).get(`/api/pets/${pet.id}/shares`)).status, 200)
+    assert.equal((await as(token).get(`/api/pets/${pet.id}/export`)).status, 200)
+    assert.equal((await as(token).put(`/api/pets/${pet.id}`).send({ name: 'Renamed' })).status, 200)
+  })
+})

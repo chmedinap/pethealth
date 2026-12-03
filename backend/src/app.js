@@ -92,6 +92,7 @@ app.use('/api/calendar', calendarRouter)
 
 // Everything else under /api needs a session. One check here, so a new router can't forget it.
 app.use('/api', authMiddleware)
+if (DEMO_MODE) app.use('/api', require('./demo').demoGuard)
 
 app.use('/api/users', usersRouter)
 

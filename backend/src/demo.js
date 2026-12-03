@@ -24,4 +24,26 @@ function createSandbox() {
   return db.prepare('SELECT * FROM users WHERE id = ?').get(id)
 }
 
-module.exports = { createSandbox }
+// Off in the demo: no password to change, nothing to share with other visitors, nothing that leaves
+// the server (email, the public calendar link), and no ZIP import (large ZIPs in memory were never audited).
+// Case-insensitive and with an optional trailing slash, like Express routing.
+const DISABLED = [
+  ['PUT', /^\/api\/users\/me\/password\/?$/i],
+  ['POST', /^\/api\/users\/me\/sessions\/revoke\/?$/i],
+  ['DELETE', /^\/api\/users\/me\/?$/i],
+  ['POST', /^\/api\/users\/me\/calendar-token\/?$/i],
+  ['DELETE', /^\/api\/users\/me\/calendar-token\/?$/i],
+  ['POST', /^\/api\/users\/me\/test-email\/?$/i],
+  ['POST', /^\/api\/pets\/[^/]+\/shares\/?$/i],
+  ['POST', /^\/api\/pets\/import\/?$/i],
+]
+
+function demoGuard(req, res, next) {
+  const path = req.originalUrl.split('?')[0]
+  if (DISABLED.some(([method, re]) => req.method === method && re.test(path))) {
+    return res.status(403).json({ error: 'No disponible en la demo', code: 'DEMO' })
+  }
+  next()
+}
+
+module.exports = { createSandbox, demoGuard }
