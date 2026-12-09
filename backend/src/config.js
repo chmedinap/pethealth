@@ -27,7 +27,7 @@ if (process.env.NODE_ENV === 'production' && (JWT_SECRET.length < 32 || PUBLISHE
   process.exit(1)
 }
 
-// Hosted public demo only: every visitor gets a throwaway sandbox user (see SPEC-demo.md)
+// Hosted public demo only: every visitor gets a throwaway sandbox user (see .env.example)
 const DEMO_MODE = process.env.DEMO_MODE === 'true'
 
 const config = {
