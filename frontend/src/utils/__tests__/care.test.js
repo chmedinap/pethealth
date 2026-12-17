@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dosesPerDay } from '../medications'
+import { dosesPerDay, treatmentEnded } from '../medications'
 import { latestParasiteIds, addMonths } from '../parasites'
 import { collectExpenses, expensesByYear, totalExpenses } from '../expenses'
 import { buildTimeline, groupByYear } from '../timeline'
@@ -74,5 +74,20 @@ describe('línea de tiempo', () => {
     expect(events[2]).toMatchObject({ title: 'Se rasca', sub: 'Pollo', tab: 'observations' })
     expect(events[1].abnormal).toBe(1)
     expect(groupByYear(events).map(g => [g.year, g.events.length])).toEqual([['2025', 3], ['2024', 1], ['2023', 1]])
+  })
+})
+
+describe('treatmentEnded', () => {
+  // Same rule as the reminders: a 7-day course started on the 1st runs through the 7th
+  it.each([
+    ['2026-12-01', 7, '2026-12-07', false],
+    ['2026-12-01', 7, '2026-12-08', true],
+    ['2025-03-10', 14, '2026-12-16', true],
+    ['2026-12-16', 1, '2026-12-16', false],
+    // No duration (single dose, open-ended): unknown, so it never counts as ended
+    ['2025-03-10', null, '2026-12-16', false],
+    ['2025-03-10', 0, '2026-12-16', false],
+  ])('%s + %s days, on %s → %s', (start, days, today, ended) => {
+    expect(treatmentEnded(start, days, today)).toBe(ended)
   })
 })

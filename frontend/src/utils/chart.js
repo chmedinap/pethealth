@@ -16,3 +16,15 @@ export function niceTicks(min, max) {
   for (let v = best.start; v <= best.end + best.step / 2; v += best.step) ticks.push(+v.toFixed(10))
   return ticks
 }
+
+// Widens [lo, hi] around its middle so it spans at least `minSpan` × hi. For weight: without it,
+// 26.8–29.1 kg filled the whole chart and a 2 kg change looked like a cliff. Never below zero.
+export function widenRange(lo, hi, minSpan) {
+  const span = Math.abs(hi) * minSpan
+  if (hi - lo >= span) return [lo, hi]
+  const start = (lo + hi) / 2 - span / 2
+  return lo >= 0 && start < 0 ? [0, Math.max(hi, span)] : [start, start + span]
+}
+
+// Weight charts: a 10 % change, already worth a vet visit, fills half the chart
+export const WEIGHT_MIN_SPAN = 0.2

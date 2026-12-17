@@ -23,7 +23,7 @@ import {
   getPet, getPetCheckups, getPetExams, getPetVaccines, getPetWeights, getPetParasites, getPetConditions, getPetObservations,
   deletePet, uploadPetPhoto, removePetShare, exportPet,
 } from '../api'
-import { calcAge, copyText, formatDate, todayISO } from '../utils/format'
+import { calcAge, copyText, countList, formatDate, todayISO } from '../utils/format'
 import { speciesMeta, speciesLabel } from '../utils/species'
 import { vaccineStatus, latestDoseIds } from '../utils/vaccines'
 import { parameterCounts } from '../utils/labs'
@@ -247,7 +247,14 @@ export default function PetProfile() {
   }
 
   async function handleDelete() {
-    if (!await askConfirm(t.profile.deleteConfirm.replace('{name}', pet.name))) return
+    // Say what goes with the pet, and how to keep a copy
+    const tp = t.profile
+    const list = countList({
+      checkups: checkups.length, exams: exams.length, vaccines: vaccines.length, parasites: parasites.length,
+      conditions: conditions.length, observations: observations.length, weights: weights.length,
+    }, tp.deleteCounts, lang)
+    const message = [tp.deleteConfirm.replace('{name}', pet.name), list && tp.deleteWhat.replace('{list}', list), tp.deleteExportHint]
+    if (!await askConfirm(message.filter(Boolean).join(' '), { confirmLabel: tp.deleteBtn })) return
     try {
       await deletePet(id)
       navigate('/')

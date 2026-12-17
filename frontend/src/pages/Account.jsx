@@ -5,7 +5,7 @@ import Navbar from '../components/Navbar'
 import { useLanguage } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
 import { getMe, changePassword, revokeOtherSessions, deleteAccount, updateMe, createCalendarToken, deleteCalendarToken, sendTestEmail } from '../api'
-import { copyText, formatDate, todayISO } from '../utils/format'
+import { copyText, formatTimestamp, todayISO } from '../utils/format'
 import { useFeedback } from '../context/FeedbackContext'
 
 const MIN_PASSWORD = 8
@@ -269,7 +269,7 @@ export default function Account() {
               {me && (
                 <p>
                   {t.account.username}: <strong>{me.username}</strong>
-                  {me.created_at && <> · {t.account.memberSince} {formatDate(me.created_at, lang)}</>}
+                  {me.created_at && <> · {t.account.memberSince} {formatTimestamp(me.created_at, lang)}</>}
                 </p>
               )}
             </div>

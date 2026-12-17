@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatDate } from '../utils/format'
-import { niceTicks } from '../utils/chart'
+import { niceTicks, widenRange } from '../utils/chart'
 
 const M = { top: 18, right: 56, bottom: 28, left: 44 }
 const LOCALES = { es: 'es-ES', en: 'en-US' }
@@ -18,10 +18,11 @@ function formatNumber(v, lang) {
  * Gráfica de una sola serie en el tiempo (sin leyenda: el título la nombra).
  * points: [{ date: 'YYYY-MM-DD', value: number, flagged?: bool, note?: string }]
  * band:   { min, max, label } — rango de referencia, dibujado como franja neutra
+ * minSpan: the y axis covers at least this fraction of the largest value (0 = fit the data)
  * Los puntos `flagged` usan otra forma (rombo) además de otro color, porque el
  * verde de la marca y el rojo de alerta no se distinguen con protanopía.
  */
-export default function LineChart({ points, unit = '', band = null, lang = 'es', ariaLabel, flaggedLabel = '', height = 220 }) {
+export default function LineChart({ points, unit = '', band = null, lang = 'es', ariaLabel, flaggedLabel = '', height = 220, minSpan = 0 }) {
   const wrapRef = useRef(null)
   const [width, setWidth] = useState(600)
   const [active, setActive] = useState(null)
@@ -44,8 +45,7 @@ export default function LineChart({ points, unit = '', band = null, lang = 'es',
 
     const values = points.map(p => p.value)
     if (band) values.push(band.min, band.max)
-    const lo = Math.min(...values)
-    const hi = Math.max(...values)
+    const [lo, hi] = widenRange(Math.min(...values), Math.max(...values), minSpan)
     const pad = (hi - lo || Math.abs(hi) || 1) * 0.08
     // Si los datos no son negativos, el eje no baja de cero (no hay pesos negativos)
     const yTicks = niceTicks(lo >= 0 ? Math.max(0, lo - pad) : lo - pad, hi + pad)
@@ -61,7 +61,7 @@ export default function LineChart({ points, unit = '', band = null, lang = 'es',
 
     const coords = points.map((p, i) => ({ ...p, cx: x(times[i]), cy: y(p.value) }))
     return { innerW, innerH, yTicks, y, xTicks, coords }
-  }, [points, band, width, height, lang])
+  }, [points, band, width, height, lang, minSpan])
 
   if (points.length === 0) return null
   const { coords, yTicks, y, xTicks } = geo

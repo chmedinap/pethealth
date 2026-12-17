@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { calcAge, formatDate, formatDemoEnd, relativeDate, todayISO } from '../format'
+import { calcAge, countList, formatDate, formatDemoEnd, formatTimestamp, relativeDate, todayISO } from '../format'
 
 const tc = { unknownAge: '?', year: 'año', years: 'años', month: 'mes', months: 'meses', and: 'y' }
 
@@ -61,5 +61,30 @@ describe('formatDemoEnd', () => {
   it('adds the date when it ends on another day', () => {
     const now = new Date('2026-12-03T02:00:00Z') // 21:00 in Bogotá
     expect(formatDemoEnd('2026-12-03T14:00:00Z', 'es', now)).toBe('03/12/2026, 9:00')
+  })
+})
+
+describe('formatTimestamp', () => {
+  // SQLite's CURRENT_TIMESTAMP is UTC: 02:14 UTC on the 2nd is still the 1st in Bogotá (the tests run there)
+  it('shows a UTC timestamp on the local day', () => {
+    expect(formatTimestamp('2026-12-02 02:14:36', 'es')).toBe('01/12/2026')
+    expect(formatTimestamp('2026-12-02 12:00:00', 'en')).toBe('12/02/2026')
+  })
+  it('returns null for an empty or broken value', () => {
+    expect(formatTimestamp(null)).toBeNull()
+    expect(formatTimestamp('not a date')).toBeNull()
+  })
+})
+
+describe('countList', () => {
+  const labels = { checkups: ['consulta', 'consultas'], exams: ['examen', 'exámenes'], vaccines: ['vacuna', 'vacunas'] }
+  it('lists what there is, singular or plural, and skips what there is not', () => {
+    expect(countList({ checkups: 2, exams: 0, vaccines: 1 }, labels, 'es')).toBe('2 consultas y 1 vacuna')
+    expect(countList({ checkups: 1, exams: 3, vaccines: 5 }, labels, 'es')).toBe('1 consulta, 3 exámenes y 5 vacunas')
+    expect(countList({ checkups: 1, exams: 3, vaccines: 5 }, { checkups: ['visit', 'visits'], exams: ['exam', 'exams'], vaccines: ['vaccine', 'vaccines'] }, 'en'))
+      .toBe('1 visit, 3 exams, and 5 vaccines')
+  })
+  it('is empty when there is nothing', () => {
+    expect(countList({ checkups: 0 }, labels, 'es')).toBe('')
   })
 })

@@ -26,10 +26,11 @@ export function FeedbackProvider({ children }) {
   }
 
   const dismiss = useCallback(id => setToasts(list => list.filter(x => x.id !== id)), [])
-  const toast = useCallback((message, kind = 'error') => {
+  // action: optional { label, onClick }, e.g. undo. It stays longer so there is time to press it.
+  const toast = useCallback((message, kind = 'error', action = null) => {
     const id = ++toastSeq
-    setToasts(list => [...list, { id, message, kind }])
-    setTimeout(() => dismiss(id), 4500)
+    setToasts(list => [...list, { id, message, kind, action }])
+    setTimeout(() => dismiss(id), action ? 8000 : 4500)
   }, [dismiss])
 
   return (
@@ -51,6 +52,9 @@ export function FeedbackProvider({ children }) {
           <div key={x.id} className={`toast toast-${x.kind}`}>
             {x.kind === 'success' ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
             <span className="toast-msg">{x.message}</span>
+            {x.action && (
+              <button className="btn btn-ghost btn-xs" onClick={() => { dismiss(x.id); x.action.onClick() }}>{x.action.label}</button>
+            )}
             <button className="toast-x" onClick={() => dismiss(x.id)} aria-label={t.common.close}><X size={15} /></button>
           </div>
         ))}

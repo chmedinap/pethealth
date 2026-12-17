@@ -8,6 +8,7 @@ import { calcAge, formatDate, todayISO } from '../utils/format'
 import { speciesLabel } from '../utils/species'
 import { vaccineStatus, latestDoseIds } from '../utils/vaccines'
 import LineChart from '../components/LineChart'
+import { WEIGHT_MIN_SPAN } from '../utils/chart'
 
 // Historial completo en una página pensada para imprimir o "Guardar como PDF".
 // Orden cronológico inverso, como lo lee un veterinario: lo más reciente primero.
@@ -137,7 +138,7 @@ export default function PetReport() {
               {weights.length > 1 && (
                 <LineChart
                   points={weights.map(w => ({ date: w.measured_on, value: w.weight_kg }))}
-                  unit={t.common.kg} lang={lang} height={180}
+                  unit={t.common.kg} lang={lang} height={180} minSpan={WEIGHT_MIN_SPAN}
                   ariaLabel={t.weight.chartAria.replace('{name}', pet.name)}
                 />
               )}
