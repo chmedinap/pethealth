@@ -48,7 +48,8 @@ router.post('/demo', (req, res, next) => {
   if (!DEMO_MODE) return res.status(404).json({ error: 'Ruta no encontrada' })
   next()
 }, demoLimiter, (req, res) => {
-  const user = createSandbox()
+  // The example pets come in the language of the entry screen; anything else gets the Spanish ones
+  const user = createSandbox(req.body?.lang === 'en' ? 'en' : 'es')
   // One line per visitor: the only usage count the demo keeps
   if (process.env.NODE_ENV !== 'test') console.log(`[DEMO] sandbox ${user.username} created`)
   res.status(201).json(issueSession(req, res, user))

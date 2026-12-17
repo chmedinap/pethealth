@@ -56,7 +56,7 @@ export default function Login() {
     setError('')
     setLoading(true)
     try {
-      const { data } = await enterDemo()
+      const { data } = await enterDemo(lang)
       login({ user: data.user })
       navigate('/')
     } catch (err) {

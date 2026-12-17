@@ -32,3 +32,30 @@ it('la demo trae 4 mascotas con recordatorios vigentes respecto a hoy', async ()
   const alt = exams.flatMap(e => e.exam_values).filter(v => v.parameter_name.startsWith('ALT'))
   assert.equal(alt.length, 2)
 })
+
+it('the English example data has no Spanish text left', () => {
+  const db = require('../src/db')
+  const { seedDemo } = require('../src/seed')
+  const userId = db.prepare("INSERT INTO users (username, password_hash) VALUES ('english', 'x')").run().lastInsertRowid
+  seedDemo(db, userId, 'en')
+
+  const petIds = db.prepare('SELECT id FROM pets WHERE user_id = ?').all(userId).map(p => p.id)
+  assert.equal(petIds.length, 4)
+  const inPets = `IN (${petIds.join(',')})`
+  const checkups = `SELECT id FROM checkups WHERE pet_id ${inPets}`
+  const rows = [
+    ...db.prepare(`SELECT * FROM pets WHERE id ${inPets}`).all(),
+    ...db.prepare(`SELECT * FROM checkups WHERE pet_id ${inPets}`).all(),
+    ...db.prepare(`SELECT * FROM medications WHERE checkup_id IN (${checkups})`).all(),
+    ...db.prepare(`SELECT * FROM exams WHERE pet_id ${inPets}`).all(),
+    ...db.prepare(`SELECT * FROM exam_values WHERE exam_id IN (SELECT id FROM exams WHERE pet_id ${inPets})`).all(),
+    ...db.prepare(`SELECT * FROM vaccines WHERE pet_id ${inPets}`).all(),
+    ...db.prepare(`SELECT * FROM pet_conditions WHERE pet_id ${inPets}`).all(),
+    ...db.prepare(`SELECT * FROM parasite_treatments WHERE pet_id ${inPets}`).all(),
+    ...db.prepare(`SELECT * FROM weight_logs WHERE pet_id ${inPets}`).all(),
+    ...db.prepare('SELECT * FROM vets WHERE user_id = ?').all(userId),
+  ]
+  // shortcut: catches accented words only; a Spanish word without accents would slip through
+  const spanish = rows.flatMap(Object.values).filter(v => typeof v === 'string' && /[áéíóúñ¿¡]/i.test(v))
+  assert.deepEqual(spanish, [])
+})

@@ -33,6 +33,16 @@ describe('login screen on the hosted demo', () => {
     api.enterDemo.mockResolvedValue({ data: { user: { id: 1, demoExpiresAt: '2026-12-03T02:30:00Z' } } })
     fireEvent.click(button)
     await waitFor(() => expect(auth.login).toHaveBeenCalledWith({ user: { id: 1, demoExpiresAt: '2026-12-03T02:30:00Z' } }))
+    expect(api.enterDemo).toHaveBeenCalledWith('es')
+  })
+
+  it('asks for the example pets in the language on screen', async () => {
+    localStorage.setItem('lang', 'en')
+    api.getAuthConfig.mockResolvedValue({ data: { demo: true, allowRegistration: false } })
+    api.enterDemo.mockResolvedValue({ data: { user: { id: 1 } } })
+    renderWithLang(<Login />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Try the demo' }))
+    await waitFor(() => expect(api.enterDemo).toHaveBeenCalledWith('en'))
   })
 
   it('shows the server message when the visitor is rate limited', async () => {
