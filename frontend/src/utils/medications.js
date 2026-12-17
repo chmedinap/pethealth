@@ -23,3 +23,12 @@ export function dosesPerDay(frequency) {
   if (/diari|daily|al dia|a day|per day|cada dia|every day/.test(f)) return 1
   return null
 }
+
+// True once the last day of a course (start + duration − 1) is before today, the same rule as the
+// reminders. Dates are 'YYYY-MM-DD'. Without a duration the end is unknown, so never ended.
+export function treatmentEnded(startedOn, durationDays, today) {
+  if (!startedOn || !(durationDays > 0)) return false
+  const last = new Date(`${startedOn.slice(0, 10)}T00:00:00Z`)
+  last.setUTCDate(last.getUTCDate() + durationDays - 1)
+  return last.toISOString().slice(0, 10) < today
+}

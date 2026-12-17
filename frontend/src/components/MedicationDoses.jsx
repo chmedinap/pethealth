@@ -4,9 +4,10 @@ import { useLanguage } from '../context/LanguageContext'
 import { useFeedback } from '../context/FeedbackContext'
 import { createDose, deleteDose, getDoses } from '../api'
 import { formatDate, nowTime, todayISO } from '../utils/format'
+import { treatmentEnded } from '../utils/medications'
 
 // Resumen e historial de dosis de un medicamento (dentro de la tarjeta de consulta)
-export default function MedicationDoses({ medication, canEdit, onChange }) {
+export default function MedicationDoses({ medication, startedOn, canEdit, onChange }) {
   const { t, lang } = useLanguage()
   const tc = t.checkup
   const { askConfirm, toast } = useFeedback()
@@ -61,7 +62,9 @@ export default function MedicationDoses({ medication, canEdit, onChange }) {
     }
   }
 
-  if (count === 0 && !canEdit) return null
+  // A finished course takes no new doses; its history can still be corrected
+  const canLog = canEdit && !treatmentEnded(startedOn, medication.duration_days, todayISO())
+  if (count === 0 && !canLog) return null
 
   return (
     <div className="doses">
@@ -73,7 +76,7 @@ export default function MedicationDoses({ medication, canEdit, onChange }) {
             <ChevronDown size={13} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
           </button>
         ) : <span className="muted-3">{tc.noDoses}</span>}
-        {canEdit && (
+        {canLog && (
           <button type="button" className="btn btn-ghost btn-xs" onClick={add} disabled={busy}>
             <Plus size={13} /> {tc.addDose}
           </button>

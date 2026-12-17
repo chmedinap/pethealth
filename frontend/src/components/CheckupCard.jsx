@@ -260,7 +260,7 @@ export default function CheckupCard({ checkup, index = 0, canEdit = true, onDele
                               {med.duration_days != null && ` · ${med.duration_days} ${t.common.days}`}
                               {med.notes && ` · ${med.notes}`}
                             </div>
-                            <MedicationDoses medication={med} canEdit={canEdit} onChange={stats => onUpdate({ ...checkup, attachments, medications: medications.map(m => (m.id === med.id ? { ...m, ...stats } : m)) })} />
+                            <MedicationDoses medication={med} startedOn={checkup.checkup_date} canEdit={canEdit} onChange={stats => onUpdate({ ...checkup, attachments, medications: medications.map(m => (m.id === med.id ? { ...m, ...stats } : m)) })} />
                           </div>
                         </div>
                       ))}
