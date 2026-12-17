@@ -102,3 +102,12 @@ export function formatMoney(amount, currency = 'USD', lang = 'es') {
     return `${n.toFixed(2)} ${currency}`
   }
 }
+
+// "2 consultas, 3 exámenes y 1 vacuna" from { checkups: 2, … } and labels { checkups: ['consulta', 'consultas'], … }.
+// Zero counts are left out; '' when there is nothing.
+export function countList(counts, labels, lang = 'es') {
+  const parts = Object.entries(labels)
+    .filter(([key]) => counts[key] > 0)
+    .map(([key, [one, many]]) => `${counts[key]} ${counts[key] === 1 ? one : many}`)
+  return new Intl.ListFormat(LOCALES[lang] || LOCALES.es, { type: 'conjunction' }).format(parts)
+}

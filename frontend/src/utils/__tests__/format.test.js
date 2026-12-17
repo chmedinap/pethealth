@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { calcAge, formatDate, formatDemoEnd, formatTimestamp, relativeDate, todayISO } from '../format'
+import { calcAge, countList, formatDate, formatDemoEnd, formatTimestamp, relativeDate, todayISO } from '../format'
 
 const tc = { unknownAge: '?', year: 'año', years: 'años', month: 'mes', months: 'meses', and: 'y' }
 
@@ -73,5 +73,18 @@ describe('formatTimestamp', () => {
   it('returns null for an empty or broken value', () => {
     expect(formatTimestamp(null)).toBeNull()
     expect(formatTimestamp('not a date')).toBeNull()
+  })
+})
+
+describe('countList', () => {
+  const labels = { checkups: ['consulta', 'consultas'], exams: ['examen', 'exámenes'], vaccines: ['vacuna', 'vacunas'] }
+  it('lists what there is, singular or plural, and skips what there is not', () => {
+    expect(countList({ checkups: 2, exams: 0, vaccines: 1 }, labels, 'es')).toBe('2 consultas y 1 vacuna')
+    expect(countList({ checkups: 1, exams: 3, vaccines: 5 }, labels, 'es')).toBe('1 consulta, 3 exámenes y 5 vacunas')
+    expect(countList({ checkups: 1, exams: 3, vaccines: 5 }, { checkups: ['visit', 'visits'], exams: ['exam', 'exams'], vaccines: ['vaccine', 'vaccines'] }, 'en'))
+      .toBe('1 visit, 3 exams, and 5 vaccines')
+  })
+  it('is empty when there is nothing', () => {
+    expect(countList({ checkups: 0 }, labels, 'es')).toBe('')
   })
 })
