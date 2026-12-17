@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Bell, Pill, Stethoscope, Syringe, Bug, AlertTriangle, Clock, ChevronRight, ChevronDown, Plus, CheckCircle2 } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { useFeedback } from '../context/FeedbackContext'
-import { createDose } from '../api'
+import { createDose, deleteDose } from '../api'
 import { formatDate, nowTime, relativeDate } from '../utils/format'
 import { dosesPerDay } from '../utils/medications'
 
@@ -12,7 +12,7 @@ const TAB_FOR = { visit: 'checkups', vaccine: 'vaccines', parasite: 'parasites',
 const MAX_ROWS = 4
 
 // Botón de dosis del día: «1/2 hoy». Solo lectura ve el progreso pero no lo cambia.
-function DoseButton({ item, today, t, onDose }) {
+function DoseButton({ item, today, t, onDose, onUndoDose }) {
   const tr = t.reminders
   const { toast, askConfirm } = useFeedback()
   const [busy, setBusy] = useState(false)
@@ -31,11 +31,20 @@ function DoseButton({ item, today, t, onDose }) {
     try {
       const res = await createDose(item.ref_id, { given_on: today, given_time: nowTime() })
       onDose(item.ref_id, res.data)
-      toast(tr.doseGiven.replace('{name}', `${item.pet_name} · ${item.title}`), 'success')
+      toast(tr.doseGiven.replace('{name}', `${item.pet_name} · ${item.title}`), 'success', { label: tr.undo, onClick: () => undo(res.data.id) })
     } catch (err) {
       toast(err.response?.data?.error || tr.doseError)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function undo(doseId) {
+    try {
+      await deleteDose(doseId)
+      onUndoDose(item.ref_id, doseId)
+    } catch (err) {
+      toast(err.response?.data?.error || tr.undoError)
     }
   }
 
@@ -76,7 +85,7 @@ function ReminderRow({ item, t, lang, onOpen, extra }) {
 }
 
 // Los datos los carga Dashboard (los reutiliza para el estado de cada tarjeta)
-export default function RemindersPanel({ data, onDose }) {
+export default function RemindersPanel({ data, onDose, onUndoDose }) {
   const { t, lang } = useLanguage()
   const tr = t.reminders
   const navigate = useNavigate()
@@ -118,7 +127,7 @@ export default function RemindersPanel({ data, onDose }) {
           ? <p className="rem-empty">{tr.noActiveMeds}</p>
           : <ul className="rem-list">{data.medications.map(item => (
               <ReminderRow key={`m-${item.ref_id}`} item={item} t={t} lang={lang} onOpen={open}
-                extra={<DoseButton item={item} today={data.today} t={t} onDose={onDose} />} />
+                extra={<DoseButton item={item} today={data.today} t={t} onDose={onDose} onUndoDose={onUndoDose} />} />
             ))}</ul>}
       </div>
     </section>

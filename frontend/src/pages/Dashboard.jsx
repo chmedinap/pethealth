@@ -83,6 +83,13 @@ export default function Dashboard() {
     }))
   }
 
+  function removeDose(medicationId, doseId) {
+    setReminders(prev => ({
+      ...prev,
+      medications: prev.medications.map(m => (m.ref_id === medicationId ? { ...m, doses_today: m.doses_today.filter(d => d.id !== doseId) } : m)),
+    }))
+  }
+
   // Recordatorio más urgente por mascota (la API los devuelve ordenados por fecha)
   const nextByPet = {}
   for (const r of reminders?.due || []) if (!nextByPet[r.pet_id]) nextByPet[r.pet_id] = r
@@ -159,7 +166,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {!loading && !error && pets.length > 0 && <RemindersPanel data={reminders} onDose={addDose} />}
+        {!loading && !error && pets.length > 0 && <RemindersPanel data={reminders} onDose={addDose} onUndoDose={removeDose} />}
 
         {/* Filter chips */}
         {!loading && !error && pets.length > 0 && chips.length > 2 && (
