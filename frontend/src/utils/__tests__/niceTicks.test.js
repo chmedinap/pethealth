@@ -26,7 +26,10 @@ describe('widenRange', () => {
   it('leaves a range that is already wide enough', () => {
     expect(widenRange(4.2, 9.3, 0.2)).toEqual([4.2, 9.3])
   })
-  it('never goes below zero', () => {
+  it('never goes below zero when the data is not negative', () => {
     expect(widenRange(0.1, 0.2, 2)[0]).toBe(0)
+  })
+  it('keeps negative data negative', () => {
+    expect(widenRange(-2, -1, 2)).toEqual([-2.5, -0.5])
   })
 })
