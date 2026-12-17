@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { createWeight, deleteWeight, getPet } from '../api'
 import { formatDate, todayISO } from '../utils/format'
 import LineChart from './LineChart'
+import { WEIGHT_MIN_SPAN } from '../utils/chart'
 import { useFeedback } from '../context/FeedbackContext'
 
 const LOCALES = { es: 'es-ES', en: 'en-US' }
@@ -90,6 +91,7 @@ export default function WeightPanel({ pet, weights, setWeights, canEdit, onPetUp
             points={weights.map(w => ({ date: w.measured_on, value: w.weight_kg, note: w.notes }))}
             unit={t.common.kg}
             lang={lang}
+            minSpan={WEIGHT_MIN_SPAN}
             ariaLabel={tw.chartAria.replace('{name}', pet.name)}
           />
         </>
