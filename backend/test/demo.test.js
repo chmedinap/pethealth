@@ -45,6 +45,23 @@ describe('POST /api/auth/demo', () => {
     assert.equal(user.is_demo, 1)
   })
 
+  it('seeds the example pets in the language of the entry screen', async () => {
+    const english = await enter().send({ lang: 'en' })
+    assert.equal(english.status, 201)
+    const pets = (await as(english.body.token).get('/api/pets')).body
+    assert.equal(pets.find(p => p.name === 'Luna').breed, 'Siamese')
+    const me = (await as(english.body.token).get('/api/users/me')).body
+    assert.equal(me.lang, 'en', 'emails and the account page follow the same language')
+
+    // Anything but 'en' keeps the Spanish data, as before
+    for (const body of [{}, { lang: 'fr' }, { lang: ['en'] }]) {
+      const res = await enter().send(body)
+      assert.equal(res.status, 201)
+      const luna = (await as(res.body.token).get('/api/pets')).body.find(p => p.name === 'Luna')
+      assert.equal(luna.breed, 'Siamesa', JSON.stringify(body))
+    }
+  })
+
   it('refreshing the session never extends it past the sandbox', async () => {
     const { token, user } = await sandbox()
     const res = await as(token).post('/api/auth/refresh')

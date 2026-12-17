@@ -50,7 +50,7 @@ A record the user can't see returns `404`, so its existence isn't revealed. A ch
 | GET | `/api/auth/config` | Public options: `{ allowRegistration, demo }` |
 | POST | `/api/auth/login` | `{ username, password }` → `{ token, user }` |
 | POST | `/api/auth/register` | Same body; only when `ALLOW_REGISTRATION=true` |
-| POST | `/api/auth/demo` | Hosted demo only (`404` anywhere else): creates a throwaway sandbox user with the example pets and signs it in → `201 { token, user }`. Limited to 10 per IP every 15 minutes (`429`) |
+| POST | `/api/auth/demo` | Hosted demo only (`404` anywhere else): `{ lang }` optional, `es` or `en` (default `es`). Creates a throwaway sandbox user with the example pets in that language and signs it in → `201 { token, user }`. Limited to 10 per IP every 15 minutes (`429`) |
 | POST | `/api/auth/refresh` | Renews the session cookie; returns a new token only to Bearer clients |
 | POST | `/api/auth/logout` | Clears the file cookie |
 
