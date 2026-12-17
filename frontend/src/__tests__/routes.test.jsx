@@ -55,4 +55,3 @@ describe('routes', () => {
     expect(container.innerHTML).toBe('')
   })
 })
-
