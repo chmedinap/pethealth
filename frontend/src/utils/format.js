@@ -16,6 +16,13 @@ export function formatDate(dateStr, lang = 'es') {
   return date.toLocaleDateString(LOCALES[lang] || LOCALES.es, { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+// A SQLite CURRENT_TIMESTAMP ('YYYY-MM-DD HH:MM:SS', UTC) as a date on the browser's local day
+export function formatTimestamp(utc, lang = 'es') {
+  const date = new Date(`${String(utc ?? '').replace(' ', 'T')}Z`)
+  if (!utc || isNaN(date)) return null
+  return date.toLocaleDateString(LOCALES[lang] || LOCALES.es, { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
 // When a demo sandbox ends, in the browser's time zone: "21:30", or with the date if it is another day
 export function formatDemoEnd(iso, lang = 'es', now = new Date()) {
   const end = new Date(iso)
